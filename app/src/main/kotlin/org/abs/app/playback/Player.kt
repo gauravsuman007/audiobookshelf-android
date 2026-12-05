@@ -1,5 +1,6 @@
 package org.abs.app.playback
 
+import org.abs.network.CastTrack
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -109,7 +110,7 @@ class PlayerController(private val context: Context, private val graph: Graph) {
     /** The player in use (local, or Cast in the play build), built on first use. */
     fun player(): Player = exo ?: build().also { built ->
         local = built
-        val output = outputPlayer(context, built) { graph.session()?.connection?.let { c -> graph.connections.value.list.firstOrNull { it.id == c.id }?.let { it.address to it.accessToken } } }
+        val output = outputPlayer(context, built) { graph.session()?.connection?.address }
         output.addListener(listener)
         exo = output
     }
@@ -251,7 +252,8 @@ class PlayerController(private val context: Context, private val graph: Graph) {
         val cover = session.api.coverUrl(itemId, 800)
         val items = s.audioTracks.map { t ->
             mediaItem("$itemId#${t.index}", Uri.parse(session.api.absolute(t.contentUrl)), s.displayTitle, s.displayAuthor, cover,
-                mime = if (s.playMethod == 2) MimeTypes.APPLICATION_M3U8 else t.mimeType.ifEmpty { null })
+                mime = if (s.playMethod == 2) MimeTypes.APPLICATION_M3U8 else t.mimeType.ifEmpty { null },
+                cast = CastTrack(s.id, t.index, transcode = s.playMethod == 2))
         }
         val timeline = BookTimeline(s.audioTracks.map { it.duration }, s.chapters)
         // Local unsent progress can be newer than what the server answered with.
@@ -264,8 +266,8 @@ class PlayerController(private val context: Context, private val graph: Graph) {
         )
     }
 
-    private fun mediaItem(id: String, uri: Uri, title: String, author: String, artwork: String?, mime: String? = null) =
-        MediaItem.Builder().setMediaId(id).setUri(uri).setMimeType(mime)
+    private fun mediaItem(id: String, uri: Uri, title: String, author: String, artwork: String?, mime: String? = null, cast: CastTrack? = null) =
+        MediaItem.Builder().setMediaId(id).setUri(uri).setMimeType(mime).setTag(cast)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(author)
                 .setArtworkUri(artwork?.let { if (it.contains("://")) Uri.parse(it) else Uri.fromFile(java.io.File(it)) }).build())
             .build()

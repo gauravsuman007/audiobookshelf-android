@@ -11,3 +11,23 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew test :app:lintFossDebug :app:assembleFossDebug :app:assemblePlayDebug
+  server-contract:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ghcr.io/advplyr/audiobookshelf:latest', 'ghcr.io/advplyr/audiobookshelf:v3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start server with a generated test book
+        run: |
+          mkdir -p "media/Test Author/Contract Book"
+          docker run --rm -v "$PWD/media:/m" --entrypoint ffmpeg ${{ matrix.image }} -loglevel error \
+            -f lavfi -i sine=frequency=440:duration=90 -c:a libmp3lame -b:a 64k "/m/Test Author/Contract Book/book.mp3"
+          docker run -d -p 13378:80 -v "$PWD/media:/audiobooks" ${{ matrix.image }}
+          for i in $(seq 60); do curl -sf http://localhost:13378/status && break; sleep 2; done
+      - run: ./gradlew :core:network:test --tests '*LiveServerTest*'
+        env: { ABS_URL: 'http://localhost:13378' }
