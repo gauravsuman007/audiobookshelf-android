@@ -1,0 +1,60 @@
+en	es	zh-cn	hi	fr	de	pt-br	ru	ja
+Home view	Vista de inicio	主页视图	होम दृश्य	Vue d’accueil	Startansicht	Tela inicial	Главный экран	ホーム表示
+Dynamic color	Color dinámico	动态配色	डायनामिक रंग	Couleurs dynamiques	Dynamische Farben	Cores dinâmicas	Динамические цвета	ダイナミックカラー
+Accent color	Color de énfasis	强调色	मुख्य रंग	Couleur d’accent	Akzentfarbe	Cor de destaque	Цвет акцента	アクセントカラー
+System	Sistema	系统	सिस्टम	Système	System	Sistema	Системный	システム
+Sound	Sonido	声音	ध्वनि	Son	Klang	Som	Звук	サウンド
+Equalizer	Ecualizador	均衡器	इक्वलाइज़र	Égaliseur	Equalizer	Equalizador	Эквалайзер	イコライザー
+Audio enhancer	Potenciador de audio	音质增强	ऑडियो एन्हांसर	Amélioration audio	Audioverbesserung	Aprimorador de áudio	Улучшение звука	音質向上
+Method	Método	方式	विधि	Méthode	Methode	Método	Метод	方式
+Skip silence	Omitir silencios	跳过静音	खामोशी छोड़ें	Sauter les silences	Stille überspringen	Pular silêncios	Пропускать тишину	無音をスキップ
+Volume boost	Aumento de volumen	音量增强	वॉल्यूम बढ़ाएँ	Amplification du volume	Lautstärkeverstärkung	Reforço de volume	Усиление громкости	音量ブースト
+Remember speed per book	Recordar velocidad por libro	记住每本书的速度	हर किताब की गति याद रखें	Mémoriser la vitesse par livre	Tempo je Buch merken	Lembrar velocidade por livro	Запоминать скорость для книги	本ごとに速度を記憶
+Jump back (s)	Retroceder (s)	后退（秒）	पीछे जाएँ (से)	Recul (s)	Zurückspringen (s)	Voltar (s)	Назад (с)	巻き戻し（秒）
+Jump forward (s)	Avanzar (s)	前进（秒）	आगे जाएँ (से)	Avance (s)	Vorspringen (s)	Avançar (s)	Вперёд (с)	早送り（秒）
+Play queue	Cola de reproducción	播放队列	प्ले कतार	File de lecture	Warteschlange	Fila de reprodução	Очередь воспроизведения	再生キュー
+Play next	Reproducir a continuación	下一个播放	अगला चलाएँ	Lire ensuite	Als Nächstes spielen	Tocar a seguir	Играть следующим	次に再生
+Player settings	Ajustes del reproductor	播放器设置	प्लेयर सेटिंग	Réglages du lecteur	Player-Einstellungen	Ajustes do player	Настройки плеера	プレーヤー設定
+Chapters	Capítulos	章节	अध्याय	Chapitres	Kapitel	Capítulos	Главы	チャプター
+Sleep timer	Temporizador de apagado	睡眠定时器	स्लीप टाइमर	Minuterie de veille	Schlaftimer	Timer de sono	Таймер сна	スリープタイマー
+Playback speed	Velocidad de reproducción	播放速度	चलाने की गति	Vitesse de lecture	Wiedergabetempo	Velocidade de reprodução	Скорость воспроизведения	再生速度
+Custom minutes	Minutos personalizados	自定义分钟	अपने मिनट	Minutes personnalisées	Eigene Minutenzahl	Minutos personalizados	Свои минуты	時間を指定（分）
+New bookmark	Nuevo marcador	新建书签	नया बुकमार्क	Nouveau signet	Neues Lesezeichen	Novo marcador	Новая закладка	新しいブックマーク
+Mark as finished	Marcar como terminado	标记为已完成	पूरा चिह्नित करें	Marquer comme terminé	Als beendet markieren	Marcar como concluído	Отметить завершённым	完了にする
+Mark as not finished	Marcar como no terminado	标记为未完成	अधूरा चिह्नित करें	Marquer comme non terminé	Als nicht beendet markieren	Marcar como não concluído	Отметить незавершённым	未完了にする
+Discard progress	Descartar progreso	清除进度	प्रगति हटाएँ	Supprimer la progression	Fortschritt verwerfen	Descartar progresso	Сбросить прогресс	進捗を破棄
+Add to playlist	Añadir a lista de reproducción	添加到播放列表	प्लेलिस्ट में जोड़ें	Ajouter à une liste de lecture	Zur Wiedergabeliste hinzufügen	Adicionar à playlist	Добавить в плейлист	プレイリストに追加
+History	Historial	历史记录	इतिहास	Historique	Verlauf	Histórico	История	履歴
+More info	Más información	更多信息	और जानकारी	Plus d’infos	Mehr Infos	Mais informações	Подробнее	詳細情報
+Go to web client	Ir al cliente web	打开网页端	वेब क्लाइंट खोलें	Ouvrir le client web	Zur Web-Oberfläche	Abrir no navegador	Открыть веб-клиент	Web版を開く
+No downloads	No hay descargas	没有下载	कोई डाउनलोड नहीं	Aucun téléchargement	Keine Downloads	Nenhum download	Нет загрузок	ダウンロードはありません
+Nothing here yet	Aún no hay nada	暂无内容	अभी यहाँ कुछ नहीं	Rien pour l’instant	Noch nichts vorhanden	Nada por aqui ainda	Пока пусто	まだ何もありません
+Not connected	Sin conexión	未连接	कनेक्ट नहीं है	Non connecté	Nicht verbunden	Não conectado	Нет подключения	未接続
+Retry	Reintentar	重试	फिर कोशिश करें	Réessayer	Erneut versuchen	Tentar de novo	Повторить	再試行
+Sort	Ordenar	排序	क्रम	Trier	Sortieren	Ordenar	Сортировка	並べ替え
+Name	Nombre	名称	नाम	Nom	Name	Nome	Название	名前
+Last name	Apellido	姓氏	उपनाम	Nom de famille	Nachname	Sobrenome	Фамилия	姓
+Number of books	Número de libros	书籍数量	किताबों की संख्या	Nombre de livres	Anzahl Bücher	Número de livros	Количество книг	冊数
+Server administration	Administración del servidor	服务器管理	सर्वर प्रबंधन	Administration du serveur	Serververwaltung	Administração do servidor	Управление сервером	サーバー管理
+Library statistics	Estadísticas de la biblioteca	书库统计	लाइब्रेरी आँकड़े	Statistiques de la bibliothèque	Bibliotheksstatistik	Estatísticas da biblioteca	Статистика библиотеки	ライブラリ統計
+Import folder	Importar carpeta	导入文件夹	फ़ोल्डर आयात करें	Importer un dossier	Ordner importieren	Importar pasta	Импорт папки	フォルダーを取り込む
+Menu	Menú	菜单	मेनू	Menu	Menü	Menu	Меню	メニュー
+Offline	Sin conexión	离线	ऑफ़लाइन	Hors ligne	Offline	Offline	Не в сети	オフライン
+Pause	Pausa	暂停	रोकें	Pause	Pause	Pausar	Пауза	一時停止
+Play	Reproducir	播放	चलाएँ	Lire	Abspielen	Tocar	Воспроизвести	再生
+Previous chapter	Capítulo anterior	上一章	पिछला अध्याय	Chapitre précédent	Voriges Kapitel	Capítulo anterior	Предыдущая глава	前のチャプター
+Next chapter	Capítulo siguiente	下一章	अगला अध्याय	Chapitre suivant	Nächstes Kapitel	Próximo capítulo	Следующая глава	次のチャプター
+Home	Inicio	首页	होम	Accueil	Start	Início	Главная	ホーム
+Library	Biblioteca	书库	लाइब्रेरी	Bibliothèque	Bibliothek	Biblioteca	Библиотека	ライブラリ
+Latest	Recientes	最新	नवीनतम	Récents	Neueste	Recentes	Новое	最新
+Series	Series	系列	शृंखला	Séries	Serien	Séries	Серии	シリーズ
+Authors	Autores	作者	लेखक	Auteurs	Autoren	Autores	Авторы	著者
+Collections	Colecciones	合集	संग्रह	Collections	Sammlungen	Coleções	Коллекции	コレクション
+Playlists	Listas de reproducción	播放列表	प्लेलिस्ट	Listes de lecture	Wiedergabelisten	Playlists	Плейлисты	プレイリスト
+Narrators	Narradores	朗读者	वाचक	Narrateurs	Erzähler	Narradores	Чтецы	ナレーター
+Upload	Subir	上传	अपलोड	Téléverser	Hochladen	Enviar	Загрузить	アップロード
+Bookshelf view	Vista de estantería	书架视图	बुकशेल्फ़ दृश्य	Vue étagère	Regalansicht	Visão de estante	Вид полки	本棚表示
+Dark	Oscuro	深色	गहरा	Sombre	Dunkel	Escuro	Тёмная	ダーク
+Light	Claro	浅色	हल्का	Clair	Hell	Claro	Светлая	ライト
+Black	Negro	纯黑	काला	Noir	Schwarz	Preto	Чёрная	ブラック
+None	Ninguno	无	कोई नहीं	Aucun	Keine	Nenhum	Нет	なし

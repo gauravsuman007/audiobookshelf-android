@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="resume" android:shortcutShortLabel="@string/resume_last" android:icon="@drawable/ic_launcher">
+        <intent android:action="org.abs.app.RESUME" android:targetPackage="io.github.gauravsuman007.audiobookshelf" android:targetClass="org.abs.app.MainActivity" />
+    </shortcut>
+</shortcuts>

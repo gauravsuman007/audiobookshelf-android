@@ -1,0 +1,45 @@
+{
+  "libraries": [
+    {
+      "id": "4294a542-03f9-4418-bd8b-64330668bab2",
+      "name": "Books",
+      "folders": [
+        {
+          "id": "992e1585-c9e0-40b4-9270-0a8020ef3725",
+          "fullPath": "/audiobooks",
+          "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+          "addedAt": 1796428996438
+        }
+      ],
+      "displayOrder": 1,
+      "icon": "database",
+      "mediaType": "book",
+      "provider": "google",
+      "settings": {
+        "coverAspectRatio": 1,
+        "disableWatcher": false,
+        "autoScanCronExpression": null,
+        "skipMatchingMediaWithAsin": false,
+        "skipMatchingMediaWithIsbn": false,
+        "audiobooksOnly": false,
+        "epubsAllowScriptedContent": false,
+        "hideSingleBookSeries": false,
+        "onlyShowLaterBooksInContinueSeries": false,
+        "metadataPrecedence": [
+          "folderStructure",
+          "audioMetatags",
+          "nfoFile",
+          "txtFiles",
+          "opfFile",
+          "absMetadata"
+        ],
+        "markAsFinishedPercentComplete": null,
+        "markAsFinishedTimeRemaining": 10
+      },
+      "lastScan": 1796428996736,
+      "lastScanVersion": "2.38.0",
+      "createdAt": 1796428996429,
+      "lastUpdate": 1796428996736
+    }
+  ]
+}

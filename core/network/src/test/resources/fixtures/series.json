@@ -1,0 +1,70 @@
+{
+  "results": [
+    {
+      "id": "12fa1a11-bbc8-4064-9a5d-db6fd58bc2a6",
+      "name": "Test Saga",
+      "nameIgnorePrefix": "Test Saga",
+      "description": null,
+      "addedAt": 1796428996675,
+      "updatedAt": 1796428996675,
+      "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+      "books": [
+        {
+          "id": "67126a17-7f3a-4f5f-9902-ed294fa5841c",
+          "ino": "248",
+          "oldLibraryItemId": null,
+          "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+          "folderId": "992e1585-c9e0-40b4-9270-0a8020ef3725",
+          "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book",
+          "relPath": "Ada Writer/Test Saga/1 - Multi File Book",
+          "isFile": false,
+          "mtimeMs": 1796428976679,
+          "ctimeMs": 1796428976679,
+          "birthtimeMs": 0,
+          "addedAt": 1796428996685,
+          "updatedAt": 1796428996685,
+          "isMissing": false,
+          "isInvalid": false,
+          "mediaType": "book",
+          "media": {
+            "id": "6e210303-a00e-4de8-845e-78aa311fc0a3",
+            "metadata": {
+              "title": "Multi File Book",
+              "titleIgnorePrefix": "Multi File Book",
+              "subtitle": null,
+              "authorName": "Ada Writer",
+              "authorNameLF": "Writer, Ada",
+              "narratorName": "",
+              "seriesName": "Test Saga #1",
+              "genres": [],
+              "publishedYear": null,
+              "publishedDate": null,
+              "publisher": null,
+              "description": null,
+              "isbn": null,
+              "asin": null,
+              "language": null,
+              "explicit": false,
+              "abridged": false
+            },
+            "coverPath": null,
+            "tags": [],
+            "numTracks": 3,
+            "numAudioFiles": 3,
+            "numChapters": 3,
+            "duration": 180,
+            "size": 721071
+          },
+          "numFiles": 3,
+          "size": 721071
+        }
+      ]
+    }
+  ],
+  "total": 1,
+  "limit": 10,
+  "page": 0,
+  "sortDesc": false,
+  "minified": false,
+  "include": ""
+}

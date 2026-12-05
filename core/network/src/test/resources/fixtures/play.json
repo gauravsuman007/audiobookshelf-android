@@ -1,0 +1,330 @@
+{
+  "id": "aa2a3ac4-9392-401e-b6d8-013d1793a96e",
+  "userId": "7592c72a-6802-49c1-83e5-45bbc7ca6a5c",
+  "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+  "libraryItemId": "66efaddc-7ccf-47a2-a5a9-f8392d109cd8",
+  "bookId": "aa53e567-1692-4534-8e2d-48590fe3bf06",
+  "episodeId": null,
+  "mediaType": "book",
+  "mediaMetadata": {
+    "title": "Single M4B",
+    "subtitle": null,
+    "authors": [
+      {
+        "id": "2438c596-1cb1-4f0f-bf67-65000dead9b8",
+        "name": "Bo Author"
+      }
+    ],
+    "narrators": [],
+    "series": [],
+    "genres": [],
+    "publishedYear": null,
+    "publishedDate": null,
+    "publisher": null,
+    "description": null,
+    "isbn": null,
+    "asin": null,
+    "language": null,
+    "explicit": false,
+    "abridged": false
+  },
+  "chapters": [
+    {
+      "start": 0,
+      "end": 60,
+      "title": "One",
+      "id": 0
+    },
+    {
+      "start": 60,
+      "end": 120,
+      "title": "Two",
+      "id": 1
+    }
+  ],
+  "displayTitle": "Single M4B",
+  "displayAuthor": "Bo Author",
+  "coverPath": null,
+  "duration": 120,
+  "playMethod": 0,
+  "mediaPlayer": "exo-player",
+  "deviceInfo": {
+    "id": "7c232476-17b8-49a5-ac96-abe061ee71e0",
+    "userId": "7592c72a-6802-49c1-83e5-45bbc7ca6a5c",
+    "deviceId": "fixture",
+    "ipAddress": "127.0.0.1",
+    "clientVersion": "2.38.0",
+    "clientName": "Unknown"
+  },
+  "serverVersion": "2.38.0",
+  "date": "2026-12-05",
+  "dayOfWeek": "Saturday",
+  "timeListening": 0,
+  "startTime": 0,
+  "currentTime": 0,
+  "startedAt": 1796428996894,
+  "updatedAt": 1796428996894,
+  "audioTracks": [
+    {
+      "index": 1,
+      "ino": "249",
+      "metadata": {
+        "filename": "book.m4b",
+        "ext": ".m4b",
+        "path": "/audiobooks/Bo Author/Single M4B/book.m4b",
+        "relPath": "book.m4b",
+        "size": 510730,
+        "mtimeMs": 1796428977720,
+        "ctimeMs": 1796428977720,
+        "birthtimeMs": 0
+      },
+      "addedAt": 1796428996593,
+      "updatedAt": 1796428996593,
+      "trackNumFromMeta": null,
+      "discNumFromMeta": null,
+      "trackNumFromFilename": null,
+      "discNumFromFilename": null,
+      "manuallyVerified": false,
+      "exclude": false,
+      "error": null,
+      "format": "QuickTime / MOV",
+      "duration": 120,
+      "bitRate": 32564,
+      "language": "und",
+      "codec": "aac",
+      "timeBase": "1/44100",
+      "channels": 1,
+      "channelLayout": "mono",
+      "chapters": [
+        {
+          "start": 0,
+          "end": 60,
+          "title": "One",
+          "id": 0
+        },
+        {
+          "start": 60,
+          "end": 120,
+          "title": "Two",
+          "id": 1
+        }
+      ],
+      "embeddedCoverArt": null,
+      "metaTags": {
+        "tagArtist": "Bo Author",
+        "tagTitle": "Single M4B",
+        "tagEncoder": "Lavf63.1.102"
+      },
+      "mimeType": "audio/mp4",
+      "title": "book.m4b",
+      "startOffset": 0,
+      "contentUrl": "/api/items/66efaddc-7ccf-47a2-a5a9-f8392d109cd8/file/249"
+    }
+  ],
+  "libraryItem": {
+    "id": "66efaddc-7ccf-47a2-a5a9-f8392d109cd8",
+    "ino": "247",
+    "oldLibraryItemId": null,
+    "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+    "folderId": "992e1585-c9e0-40b4-9270-0a8020ef3725",
+    "path": "/audiobooks/Bo Author/Single M4B",
+    "relPath": "Bo Author/Single M4B",
+    "isFile": false,
+    "mtimeMs": 1796428976872,
+    "ctimeMs": 1796428976872,
+    "birthtimeMs": 0,
+    "addedAt": 1796428996596,
+    "updatedAt": 1796428996596,
+    "isMissing": false,
+    "isInvalid": false,
+    "mediaType": "book",
+    "media": {
+      "id": "aa53e567-1692-4534-8e2d-48590fe3bf06",
+      "metadata": {
+        "title": "Single M4B",
+        "subtitle": null,
+        "authors": [
+          {
+            "id": "2438c596-1cb1-4f0f-bf67-65000dead9b8",
+            "name": "Bo Author"
+          }
+        ],
+        "narrators": [],
+        "series": [],
+        "genres": [],
+        "publishedYear": null,
+        "publishedDate": null,
+        "publisher": null,
+        "description": null,
+        "isbn": null,
+        "asin": null,
+        "language": null,
+        "explicit": false,
+        "abridged": false,
+        "titleIgnorePrefix": "Single M4B",
+        "authorName": "Bo Author",
+        "authorNameLF": "Author, Bo",
+        "narratorName": "",
+        "seriesName": "",
+        "descriptionPlain": null
+      },
+      "coverPath": null,
+      "tags": [],
+      "numTracks": 1,
+      "numAudioFiles": 1,
+      "numChapters": 2,
+      "duration": 120,
+      "size": 510730,
+      "libraryItemId": "66efaddc-7ccf-47a2-a5a9-f8392d109cd8",
+      "audioFiles": [
+        {
+          "index": 1,
+          "ino": "249",
+          "metadata": {
+            "filename": "book.m4b",
+            "ext": ".m4b",
+            "path": "/audiobooks/Bo Author/Single M4B/book.m4b",
+            "relPath": "book.m4b",
+            "size": 510730,
+            "mtimeMs": 1796428977720,
+            "ctimeMs": 1796428977720,
+            "birthtimeMs": 0
+          },
+          "addedAt": 1796428996593,
+          "updatedAt": 1796428996593,
+          "trackNumFromMeta": null,
+          "discNumFromMeta": null,
+          "trackNumFromFilename": null,
+          "discNumFromFilename": null,
+          "manuallyVerified": false,
+          "exclude": false,
+          "error": null,
+          "format": "QuickTime / MOV",
+          "duration": 120,
+          "bitRate": 32564,
+          "language": "und",
+          "codec": "aac",
+          "timeBase": "1/44100",
+          "channels": 1,
+          "channelLayout": "mono",
+          "chapters": [
+            {
+              "start": 0,
+              "end": 60,
+              "title": "One",
+              "id": 0
+            },
+            {
+              "start": 60,
+              "end": 120,
+              "title": "Two",
+              "id": 1
+            }
+          ],
+          "embeddedCoverArt": null,
+          "metaTags": {
+            "tagArtist": "Bo Author",
+            "tagTitle": "Single M4B",
+            "tagEncoder": "Lavf63.1.102"
+          },
+          "mimeType": "audio/mp4"
+        }
+      ],
+      "chapters": [
+        {
+          "start": 0,
+          "end": 60,
+          "title": "One",
+          "id": 0
+        },
+        {
+          "start": 60,
+          "end": 120,
+          "title": "Two",
+          "id": 1
+        }
+      ],
+      "ebookFile": null,
+      "tracks": [
+        {
+          "index": 1,
+          "ino": "249",
+          "metadata": {
+            "filename": "book.m4b",
+            "ext": ".m4b",
+            "path": "/audiobooks/Bo Author/Single M4B/book.m4b",
+            "relPath": "book.m4b",
+            "size": 510730,
+            "mtimeMs": 1796428977720,
+            "ctimeMs": 1796428977720,
+            "birthtimeMs": 0
+          },
+          "addedAt": 1796428996593,
+          "updatedAt": 1796428996593,
+          "trackNumFromMeta": null,
+          "discNumFromMeta": null,
+          "trackNumFromFilename": null,
+          "discNumFromFilename": null,
+          "manuallyVerified": false,
+          "exclude": false,
+          "error": null,
+          "format": "QuickTime / MOV",
+          "duration": 120,
+          "bitRate": 32564,
+          "language": "und",
+          "codec": "aac",
+          "timeBase": "1/44100",
+          "channels": 1,
+          "channelLayout": "mono",
+          "chapters": [
+            {
+              "start": 0,
+              "end": 60,
+              "title": "One",
+              "id": 0
+            },
+            {
+              "start": 60,
+              "end": 120,
+              "title": "Two",
+              "id": 1
+            }
+          ],
+          "embeddedCoverArt": null,
+          "metaTags": {
+            "tagArtist": "Bo Author",
+            "tagTitle": "Single M4B",
+            "tagEncoder": "Lavf63.1.102"
+          },
+          "mimeType": "audio/mp4",
+          "title": "book.m4b",
+          "startOffset": 0,
+          "contentUrl": "/api/items/66efaddc-7ccf-47a2-a5a9-f8392d109cd8/file/249"
+        }
+      ]
+    },
+    "numFiles": 1,
+    "size": 510730,
+    "lastScan": 1796428996594,
+    "scanVersion": "2.38.0",
+    "libraryFiles": [
+      {
+        "ino": "249",
+        "metadata": {
+          "filename": "book.m4b",
+          "ext": ".m4b",
+          "path": "/audiobooks/Bo Author/Single M4B/book.m4b",
+          "relPath": "book.m4b",
+          "size": 510730,
+          "mtimeMs": 1796428977720,
+          "ctimeMs": 1796428977720,
+          "birthtimeMs": 0
+        },
+        "isSupplementary": null,
+        "addedAt": 1796428996497,
+        "updatedAt": 1796428996497,
+        "fileType": "audio"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "authors": [
+    {
+      "id": "2438c596-1cb1-4f0f-bf67-65000dead9b8",
+      "name": "Bo Author"
+    },
+    {
+      "id": "3637819f-b32a-47bf-93c1-21a4acc2308e",
+      "name": "Ada Writer"
+    }
+  ],
+  "genres": [],
+  "tags": [],
+  "series": [
+    {
+      "id": "12fa1a11-bbc8-4064-9a5d-db6fd58bc2a6",
+      "name": "Test Saga"
+    }
+  ],
+  "narrators": [],
+  "languages": [],
+  "publishers": [],
+  "publishedDecades": [],
+  "bookCount": 0,
+  "authorCount": 0,
+  "seriesCount": 0,
+  "podcastCount": 0,
+  "numIssues": 0,
+  "loadedAt": 1796428996476
+}

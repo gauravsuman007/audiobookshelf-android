@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Shelf (preview)</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="resume_last">Resume last book</string>
+</resources>

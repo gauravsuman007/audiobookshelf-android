@@ -1,0 +1,278 @@
+{
+  "book": [],
+  "narrators": [],
+  "tags": [],
+  "genres": [],
+  "series": [
+    {
+      "series": {
+        "id": "12fa1a11-bbc8-4064-9a5d-db6fd58bc2a6",
+        "name": "Test Saga",
+        "nameIgnorePrefix": "Test Saga",
+        "description": null,
+        "addedAt": 1796428996675,
+        "updatedAt": 1796428996675,
+        "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2"
+      },
+      "books": [
+        {
+          "id": "67126a17-7f3a-4f5f-9902-ed294fa5841c",
+          "ino": "248",
+          "oldLibraryItemId": null,
+          "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+          "folderId": "992e1585-c9e0-40b4-9270-0a8020ef3725",
+          "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book",
+          "relPath": "Ada Writer/Test Saga/1 - Multi File Book",
+          "isFile": false,
+          "mtimeMs": 1796428976679,
+          "ctimeMs": 1796428976679,
+          "birthtimeMs": 0,
+          "addedAt": 1796428996685,
+          "updatedAt": 1796428996685,
+          "lastScan": 1796428996684,
+          "scanVersion": "2.38.0",
+          "isMissing": false,
+          "isInvalid": false,
+          "mediaType": "book",
+          "media": {
+            "id": "6e210303-a00e-4de8-845e-78aa311fc0a3",
+            "libraryItemId": "67126a17-7f3a-4f5f-9902-ed294fa5841c",
+            "metadata": {
+              "title": "Multi File Book",
+              "subtitle": null,
+              "authors": [],
+              "narrators": [],
+              "series": [],
+              "genres": [],
+              "publishedYear": null,
+              "publishedDate": null,
+              "publisher": null,
+              "description": null,
+              "isbn": null,
+              "asin": null,
+              "language": null,
+              "explicit": false,
+              "abridged": false
+            },
+            "coverPath": null,
+            "tags": [],
+            "audioFiles": [
+              {
+                "index": 1,
+                "ino": "252",
+                "metadata": {
+                  "filename": "01.mp3",
+                  "ext": ".mp3",
+                  "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/01.mp3",
+                  "relPath": "01.mp3",
+                  "size": 240357,
+                  "mtimeMs": 1796428976444,
+                  "ctimeMs": 1796428976444,
+                  "birthtimeMs": 0
+                },
+                "addedAt": 1796428996674,
+                "updatedAt": 1796428996674,
+                "trackNumFromMeta": 1,
+                "discNumFromMeta": null,
+                "trackNumFromFilename": 1,
+                "discNumFromFilename": null,
+                "manuallyVerified": false,
+                "exclude": false,
+                "error": null,
+                "format": "MP2/3 (MPEG audio layer 2/3)",
+                "duration": 60,
+                "bitRate": 32000,
+                "language": null,
+                "codec": "mp3",
+                "timeBase": "1/14112000",
+                "channels": 1,
+                "channelLayout": "mono",
+                "chapters": [],
+                "embeddedCoverArt": null,
+                "metaTags": {
+                  "tagTrack": "1",
+                  "tagEncoder": "Lavf63.1.102"
+                },
+                "mimeType": "audio/mpeg"
+              },
+              {
+                "index": 2,
+                "ino": "251",
+                "metadata": {
+                  "filename": "02.mp3",
+                  "ext": ".mp3",
+                  "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/02.mp3",
+                  "relPath": "02.mp3",
+                  "size": 240357,
+                  "mtimeMs": 1796428976651,
+                  "ctimeMs": 1796428976651,
+                  "birthtimeMs": 0
+                },
+                "addedAt": 1796428996674,
+                "updatedAt": 1796428996674,
+                "trackNumFromMeta": 2,
+                "discNumFromMeta": null,
+                "trackNumFromFilename": 2,
+                "discNumFromFilename": null,
+                "manuallyVerified": false,
+                "exclude": false,
+                "error": null,
+                "format": "MP2/3 (MPEG audio layer 2/3)",
+                "duration": 60,
+                "bitRate": 32000,
+                "language": null,
+                "codec": "mp3",
+                "timeBase": "1/14112000",
+                "channels": 1,
+                "channelLayout": "mono",
+                "chapters": [],
+                "embeddedCoverArt": null,
+                "metaTags": {
+                  "tagTrack": "2",
+                  "tagEncoder": "Lavf63.1.102"
+                },
+                "mimeType": "audio/mpeg"
+              },
+              {
+                "index": 3,
+                "ino": "250",
+                "metadata": {
+                  "filename": "03.mp3",
+                  "ext": ".mp3",
+                  "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/03.mp3",
+                  "relPath": "03.mp3",
+                  "size": 240357,
+                  "mtimeMs": 1796428976840,
+                  "ctimeMs": 1796428976840,
+                  "birthtimeMs": 0
+                },
+                "addedAt": 1796428996674,
+                "updatedAt": 1796428996674,
+                "trackNumFromMeta": 3,
+                "discNumFromMeta": null,
+                "trackNumFromFilename": 3,
+                "discNumFromFilename": null,
+                "manuallyVerified": false,
+                "exclude": false,
+                "error": null,
+                "format": "MP2/3 (MPEG audio layer 2/3)",
+                "duration": 60,
+                "bitRate": 32000,
+                "language": null,
+                "codec": "mp3",
+                "timeBase": "1/14112000",
+                "channels": 1,
+                "channelLayout": "mono",
+                "chapters": [],
+                "embeddedCoverArt": null,
+                "metaTags": {
+                  "tagTrack": "3",
+                  "tagEncoder": "Lavf63.1.102"
+                },
+                "mimeType": "audio/mpeg"
+              }
+            ],
+            "chapters": [
+              {
+                "id": 0,
+                "start": 0,
+                "end": 60,
+                "title": "01"
+              },
+              {
+                "id": 1,
+                "start": 60,
+                "end": 120,
+                "title": "02"
+              },
+              {
+                "id": 2,
+                "start": 120,
+                "end": 180,
+                "title": "03"
+              }
+            ],
+            "ebookFile": null
+          },
+          "libraryFiles": [
+            {
+              "ino": "252",
+              "metadata": {
+                "filename": "01.mp3",
+                "ext": ".mp3",
+                "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/01.mp3",
+                "relPath": "01.mp3",
+                "size": 240357,
+                "mtimeMs": 1796428976444,
+                "ctimeMs": 1796428976444,
+                "birthtimeMs": 0
+              },
+              "isSupplementary": null,
+              "addedAt": 1796428996498,
+              "updatedAt": 1796428996498,
+              "fileType": "audio"
+            },
+            {
+              "ino": "251",
+              "metadata": {
+                "filename": "02.mp3",
+                "ext": ".mp3",
+                "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/02.mp3",
+                "relPath": "02.mp3",
+                "size": 240357,
+                "mtimeMs": 1796428976651,
+                "ctimeMs": 1796428976651,
+                "birthtimeMs": 0
+              },
+              "isSupplementary": null,
+              "addedAt": 1796428996498,
+              "updatedAt": 1796428996498,
+              "fileType": "audio"
+            },
+            {
+              "ino": "250",
+              "metadata": {
+                "filename": "03.mp3",
+                "ext": ".mp3",
+                "path": "/audiobooks/Ada Writer/Test Saga/1 - Multi File Book/03.mp3",
+                "relPath": "03.mp3",
+                "size": 240357,
+                "mtimeMs": 1796428976840,
+                "ctimeMs": 1796428976840,
+                "birthtimeMs": 0
+              },
+              "isSupplementary": null,
+              "addedAt": 1796428996498,
+              "updatedAt": 1796428996498,
+              "fileType": "audio"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "authors": [
+    {
+      "id": "2438c596-1cb1-4f0f-bf67-65000dead9b8",
+      "asin": null,
+      "name": "Bo Author",
+      "description": null,
+      "imagePath": null,
+      "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+      "addedAt": 1796428996607,
+      "updatedAt": 1796428996607,
+      "numBooks": 1
+    },
+    {
+      "id": "3637819f-b32a-47bf-93c1-21a4acc2308e",
+      "asin": null,
+      "name": "Ada Writer",
+      "description": null,
+      "imagePath": null,
+      "libraryId": "4294a542-03f9-4418-bd8b-64330668bab2",
+      "addedAt": 1796428996694,
+      "updatedAt": 1796428996694,
+      "numBooks": 1
+    }
+  ]
+}
