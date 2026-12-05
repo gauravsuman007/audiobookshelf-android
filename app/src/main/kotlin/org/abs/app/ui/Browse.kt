@@ -67,8 +67,9 @@ fun HomeScreen(library: Library, nav: Nav) {
                 Text(if (library.mediaType == "podcast") tr("LabelLocalPodcasts", "Local Podcasts") else tr("LabelLocalBooks", "Local Books"),
                     Modifier.padding(12.dp), style = MaterialTheme.typography.titleMedium)
                 LazyRow { items(localHere) { d ->
-                    Column(Modifier.width(140.dp).combined({ nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }).padding(6.dp)) {
-                        Cover(d.job.item.coverPath?.let { java.io.File(it) }, d.job.item.title, Modifier.size(128.dp))
+                    val zoom = zoomSource()
+                    Column(Modifier.width(140.dp).combined({ zoom.tap(); nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }).padding(6.dp)) {
+                        Cover(d.job.item.coverPath?.let { java.io.File(it) }, d.job.item.title, zoom.modifier.size(128.dp))
                         Text(d.job.item.title, maxLines = 1)
                     }
                 } }
@@ -90,10 +91,11 @@ fun HomeScreen(library: Library, nav: Nav) {
                                 val o = entity.jsonObject
                                 val id = o["id"]?.jsonPrimitive?.content.orEmpty()
                                 val name = o["name"]?.jsonPrimitive?.content.orEmpty()
-                                Column(width.combined({ nav.go(if (shelf.type == "series") "series/$id" else "author/$id") }).padding(6.dp)) {
+                                val zoom = zoomSource()
+                                Column(width.combined({ zoom.tap(); nav.go(if (shelf.type == "series") "series/$id" else "author/$id") }).padding(6.dp)) {
                                     val api = graph.session()?.api
                                     val first = (o["books"] as? kotlinx.serialization.json.JsonArray)?.firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content
-                                    Cover(if (shelf.type == "series") first?.let { api?.coverUrl(it) } else api?.authorImageUrl(id), name, Modifier.size(128.dp))
+                                    Cover(if (shelf.type == "series") first?.let { api?.coverUrl(it) } else api?.authorImageUrl(id), name, zoom.modifier.size(128.dp))
                                     Text(name, maxLines = 1)
                                 }
                             }
@@ -322,8 +324,9 @@ fun SeriesListScreen(library: Library, nav: Nav) {
         }
         // One wide card per series with its covers fanned out, as in the official app.
         LazyVerticalGrid(GridCells.Adaptive(300.dp), Modifier.fillMaxSize()) { items(sorted, key = { it.id }) { s ->
-            Column(Modifier.combined({ nav.go("series/${s.id}") }).padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                CoverFan(s.books.take(10).map { coverUrl(it.id) }, s.name)
+            val zoom = zoomSource()
+            Column(Modifier.combined({ zoom.tap(); nav.go("series/${s.id}") }).padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(zoom.modifier) { CoverFan(s.books.take(10).map { coverUrl(it.id) }, s.name) }
                 Text(s.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("${s.books.size} ${if (s.books.size == 1) "book" else "books"} · ${s.books.count { progress[it.id]?.isFinished == true }} finished", style = MaterialTheme.typography.bodySmall)
             }
@@ -398,8 +401,9 @@ fun AuthorsScreen(library: Library, nav: Nav) {
         }
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.fillMaxSize()) {
             items(authors, key = { it.id }) { a ->
-                Box(Modifier.combined({ nav.go("author/${a.id}") }).padding(8.dp)) {
-                    Cover(repo.api.authorImageUrl(a.id), a.name, Modifier.fillMaxWidth().aspectRatio(0.8f), crop = true)
+                val zoom = zoomSource()
+                Box(Modifier.combined({ zoom.tap(); nav.go("author/${a.id}") }).padding(8.dp)) {
+                    Cover(repo.api.authorImageUrl(a.id), a.name, zoom.modifier.fillMaxWidth().aspectRatio(0.8f), crop = true)
                     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(androidx.compose.ui.graphics.Color(0xB3000000)).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(a.name, color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${a.numBooks} ${if (a.numBooks == 1) "book" else "books"}", color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.bodySmall)

@@ -111,26 +111,37 @@ private fun Root() {
     val start = remember { if (connections.active?.accessToken != null) "main" else "connect" }
     var library by remember(connections.activeId) { mutableStateOf<Library?>(null) }
 
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    SharedTransitionLayout { CompositionLocalProvider(LocalShared provides this) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             AnimatedVisibility(now != null && !expanded, enter = expandVertically(Motion.sheet()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.sheet()) + fadeOut(Motion.quick())) {
-                playing?.let { Box(Modifier.navigationBarsPadding()) { MiniPlayer(it) { expanded = true } } }
+                val panel = this
+                playing?.let { CompositionLocalProvider(LocalScreen provides panel) { Box(Modifier.navigationBarsPadding()) { MiniPlayer(it) { expanded = true } } } }
             }
         },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
         // Content stays above the system navigation bar whether or not the mini player is showing.
         NavHost(controller, start, Modifier.padding(padding).consumeWindowInsets(padding).navigationBarsPadding(),
-            enterTransition = { pushEnter() }, exitTransition = { pushExit() }, popEnterTransition = { popEnter() }, popExitTransition = { popExit() }) {
+            // A page opened from a picture grows out of it while the page beneath stays put; others slide.
+            enterTransition = { if (Zoom.claim(targetState.id) != null) EnterTransition.None else pushEnter() },
+            exitTransition = { if (Zoom.claim(targetState.id) != null) ExitTransition.KeepUntilTransitionsFinished else pushExit() },
+            popEnterTransition = { if (Zoom.of(initialState.id) != null) EnterTransition.None else popEnter() },
+            popExitTransition = { if (Zoom.of(initialState.id) != null) ExitTransition.KeepUntilTransitionsFinished else popExit() }) {
             fun page(route: String, body: @Composable (androidx.navigation.NavBackStackEntry) -> Unit) =
-                composable(route) { entry -> Surface(Modifier.fillMaxSize()) { Box(Modifier.statusBarsPadding()) { body(entry) } } }
+                composable(route) { entry ->
+                    CompositionLocalProvider(LocalScreen provides this) {
+                        Surface(Modifier.zoomBounds(Zoom.of(entry.id), 24).fillMaxSize()) { Box(Modifier.statusBarsPadding()) { body(entry) } }
+                    }
+                }
             fun androidx.navigation.NavBackStackEntry.arg(name: String) = arguments?.getString(name).orEmpty()
             composable("connect") {
                 Surface(Modifier.fillMaxSize()) { ConnectScreen(onConnected = { graph.needsLogin.value = false; library = null; controller.navigate("main") { popUpTo(0) } },
                     onDownloads = { nav.go("downloads") }, onBack = if (controller.previousBackStackEntry != null) nav::back else null) }
             }
-            composable("main") { Surface(Modifier.fillMaxSize()) { Main(nav, library) { library = it } } }
+            composable("main") { CompositionLocalProvider(LocalScreen provides this) { Surface(Modifier.fillMaxSize()) { Main(nav, library) { library = it } } } }
             fun withLibrary(route: String, body: @Composable (Library, androidx.navigation.NavBackStackEntry) -> Unit) = page(route) { e -> library?.let { body(it, e) } ?: Empty("Open a library first") }
             page("item/{id}") { ItemScreen(it.arg("id"), null, nav) }
             page("episode/{id}/{episode}") { ItemScreen(it.arg("id"), it.arg("episode"), nav) }
@@ -178,8 +189,10 @@ private fun Root() {
     }
     if (connections.active?.accessToken != null) WhatsNew()
     AnimatedVisibility(now != null && expanded, enter = slideInVertically(Motion.sheet()) { it }, exit = slideOutVertically(Motion.sheet()) { it }) {
-        playing?.let { FullPlayer(it, nav) { expanded = false } }
+        val panel = this
+        playing?.let { CompositionLocalProvider(LocalScreen provides panel) { FullPlayer(it, nav) { expanded = false } } }
     }
+    } }
     if (now == null) expanded = false
 
     val prompt by cellularPrompt.collectAsState()

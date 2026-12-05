@@ -11,6 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +65,7 @@ fun MiniPlayer(now: NowPlaying, onExpand: () -> Unit) {
         Column {
             LinearProgressIndicator({ if (now.durationMs > 0) now.positionMs.toFloat() / now.durationMs else 0f }, Modifier.fillMaxWidth())
             Row(Modifier.clickable(onClick = onExpand).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(java(now.coverModel), "", Modifier.size(48.dp))
+                Cover(java(now.coverModel), "", Modifier.zoomBounds("player-art", 12, androidx.compose.ui.layout.ContentScale.Crop).size(48.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                     Text(now.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.error ?: now.author, maxLines = 1, style = MaterialTheme.typography.bodySmall)
@@ -102,10 +106,17 @@ fun FullPlayer(now: NowPlaying, nav: Nav, onCollapse: () -> Unit) {
     var dragging by remember { mutableStateOf<Float?>(null) }
 
     val background = tint?.copy(alpha = 0.45f) ?: MaterialTheme.colorScheme.surfaceVariant
-    Surface(Modifier.fillMaxSize()) {
+    // The player follows the finger down; let go far or fast enough and it closes, otherwise it springs back.
+    var pulled by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableIntStateOf(1) }
+    val drag = androidx.compose.foundation.gestures.rememberDraggableState { pulled = (pulled + it).coerceAtLeast(0f) }
+    Surface(Modifier.fillMaxSize().onSizeChanged { height = it.height }.graphicsLayer { translationY = pulled }
+        .draggable(drag, Orientation.Vertical, enabled = !locked, onDragStopped = { velocity ->
+            if (pulled > height / 4 || velocity > 1500) onCollapse()
+            else androidx.compose.animation.core.animate(pulled, 0f, velocity) { value, _ -> pulled = value.coerceAtLeast(0f) }
+        })) {
         Column(
-            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background, MaterialTheme.colorScheme.surface))).systemBarsPadding().padding(16.dp)
-                .pointerInput(locked) { detectVerticalDragGestures { _, dy -> if (dy > 25 && !locked) onCollapse() } },
+            Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background, MaterialTheme.colorScheme.surface))).systemBarsPadding().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +131,7 @@ fun FullPlayer(now: NowPlaying, nav: Nav, onCollapse: () -> Unit) {
                 IconButton({ sheet = "settings" }, enabled = !locked) { Icon(Icons.Filled.Tune, L("Player settings")) }
             }
             val art: @Composable (Modifier) -> Unit = { m ->
-                Cover(java(now.coverModel), now.title, m.aspectRatio(1f).padding(12.dp).shadow(16.dp, RoundedCornerShape(20.dp)), corner = 20.dp)
+                Cover(java(now.coverModel), now.title, m.aspectRatio(1f).padding(12.dp).zoomBounds("player-art", 20, androidx.compose.ui.layout.ContentScale.Crop).shadow(16.dp, RoundedCornerShape(20.dp)), corner = 20.dp)
             }
             val controls: @Composable ColumnScope.() -> Unit = {
                 Text(now.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,

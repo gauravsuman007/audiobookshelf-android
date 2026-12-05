@@ -133,7 +133,12 @@ fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
         }
     }
 
-    Content(state) { item ->
+    // While the record loads, the page already shows the cover it is growing out of.
+    if (state == LoadState.Busy) Column {
+        BackBar("", nav::back)
+        Box(Modifier.padding(16.dp)) { CoverHeader(coverUrl(id), "") }
+    }
+    else Content(state) { item ->
         val episode = item.media.episodes.firstOrNull { it.id == episodeId }
         val meta = item.media.metadata
         val key = progressKey(item.id, episodeId)

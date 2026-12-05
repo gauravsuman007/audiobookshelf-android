@@ -156,9 +156,10 @@ fun coverUrl(itemId: String): String? = LocalContext.current.graph.session()?.ap
 @Composable
 fun BookCard(item: LibraryItem, progress: MediaProgress?, downloaded: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     val shelf = LocalContext.current.graph.settings.flow.collectAsState().value.bookshelfView
-    Column(modifier.combined(onClick, onLongClick).padding(6.dp)) {
+    val zoom = zoomSource()
+    Column(modifier.combined({ zoom.tap(); onClick() }, onLongClick).padding(6.dp)) {
         Box {
-            Cover(coverUrl(item.id), item.title, Modifier.fillMaxWidth().aspectRatio(coverShape))
+            Cover(coverUrl(item.id), item.title, zoom.modifier.fillMaxWidth().aspectRatio(coverShape))
             Row(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
                 if (item.media.metadata.explicit) Badge("E")
                 if (item.media.metadata.abridged) Badge("A")
@@ -186,11 +187,12 @@ fun Modifier.combined(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): M
 
 @Composable
 fun Row2(title: String, subtitle: String? = null, cover: Any? = null, trailing: @Composable (() -> Unit)? = null, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+    val zoom = if (cover != null) zoomSource() else null
     ListItem(
         headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = subtitle?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = cover?.let { { Cover(it, "", Modifier.size(52.dp)) } },
-        trailingContent = trailing, modifier = Modifier.combined(onClick, onLongClick),
+        leadingContent = cover?.let { { Cover(it, "", (zoom?.modifier ?: Modifier).size(52.dp)) } },
+        trailingContent = trailing, modifier = Modifier.combined({ zoom?.tap?.invoke(); onClick() }, onLongClick),
     )
 }
 
