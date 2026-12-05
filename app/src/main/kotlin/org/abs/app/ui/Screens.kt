@@ -81,21 +81,66 @@ fun LocalItemScreen(scopeId: String, key: String, nav: Nav) {
     val all by remember { graph.downloads.all }.collectAsState(emptyList())
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf<String?>(null) }
+    val chaptersOpen = remember { mutableStateOf(false) }
+    val tracksOpen = remember { mutableStateOf(false) }
     val status = all.firstOrNull { it.scope == scopeId && it.key == key }
-    Column {
-        BackBar(status?.job?.item?.title ?: "", nav::back)
-        val item = status?.job?.item ?: return@Column
-        val missing = remember(item) { graph.downloads.missing(item) }
-        if (missing.isNotEmpty()) Text("${missing.size} file(s) are missing. Delete and download again.", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.error)
-        Text(item.job(status.job.folder), Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall)
-        Row(Modifier.padding(12.dp), Arrangement.spacedBy(8.dp)) {
-            if (item.tracks.isNotEmpty()) Button({ scope.launch { nav.ensureService(); graph.player.play(item.itemId, item.episodeId) } }) { Text(tr("ButtonPlay", "Play")) }
-            if (item.ebookPath != null) OutlinedButton({ nav.go("reader/${item.itemId}") }) { Text(tr("ButtonRead", "Read")) }
-            OutlinedButton({ nav.go("item/${item.itemId}") }) { Text(L("Server item")) }
-            TextButton({ confirm = "" }) { Text(tr("ButtonDelete", "Delete")) }
+    val item = status?.job?.item
+    // Description, series and so on come from the server's (cached) record, when there is one.
+    val repo = graph.session()?.repo?.takeIf { it.scope == scopeId }
+    val server by load(item?.itemId) { item?.let { repo?.item(it.itemId) } ?: error("") }
+    val record = (server as? LoadState.Ready)?.value
+    val progress = progressMap()
+    val mine = if (repo != null) progress[key] else null
+    fun play(at: Double? = null) { item?.let { scope.launch { nav.ensureService(); graph.player.play(it.itemId, it.episodeId, at) } } }
+    LazyColumn(Modifier.fillMaxSize()) {
+        item { BackBar("", nav::back) }
+        if (item == null) return@LazyColumn
+        item {
+            val missing = remember(item) { graph.downloads.missing(item) }
+            val shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)
+            Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp)) {
+                CoverHeader(item.coverPath?.let(::File) ?: "", item.title)
+                Text(item.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                (item.podcastTitle ?: item.author.takeIf { record == null })?.takeIf { it.isNotEmpty() }?.let { Text(it, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                if (missing.isNotEmpty()) Text("${missing.size} file(s) are missing. Delete and download again.", color = MaterialTheme.colorScheme.error)
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (item.tracks.isNotEmpty()) Button({ play() }, Modifier.weight(1f).height(48.dp), shape = shape) {
+                        Icon(Icons.Filled.PlayArrow, null)
+                        Text(tr("ButtonPlay", "Play"), maxLines = 1)
+                    }
+                    if (item.ebookPath != null) OutlinedButton({ nav.go("reader/${item.itemId}") },
+                        if (item.tracks.isNotEmpty()) Modifier.height(48.dp) else Modifier.weight(1f).height(48.dp), shape = shape) { Text(tr("ButtonRead", "Read")) }
+                    if (item.tracks.isEmpty() && item.ebookPath == null) Spacer(Modifier.weight(1f))
+                    FilledTonalIconButton({ nav.go("item/${item.itemId}") }, Modifier.size(48.dp), shape = shape) { Icon(Icons.Filled.Cloud, L("Server item")) }
+                    FilledTonalIconButton({ confirm = "" }, Modifier.size(48.dp), shape = shape) { Icon(Icons.Filled.Delete, tr("ButtonDelete", "Delete")) }
+                }
+                mine?.takeIf { it.isFinished || it.progress > 0 }?.let {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${tr("LabelYourProgress", "Your progress")}: ${if (it.isFinished) 100 else (it.progress * 100).toInt()}%", style = MaterialTheme.typography.titleSmall)
+                            if (!it.isFinished) Text("${formatLength(it.duration - it.currentTime)} remaining", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                Text(if (status.job.folder != null) "Saved in a chosen folder" else "Saved in app storage", style = MaterialTheme.typography.bodySmall)
+                if (record != null) Details(record, record.media.episodes.firstOrNull { it.id == item.episodeId }, nav)
+                else {
+                    if (item.duration > 0) Fact(tr("LabelDuration", "Duration"), formatLength(item.duration))
+                    Fact(tr("LabelSize", "Size"), formatSize(item.size))
+                }
+            }
         }
-        LazyColumn {
-            itemsIndexed(item.tracks, key = { _, t -> t.path }) { i, t ->
+        if (item.chapters.isNotEmpty()) section("HeaderChapters", "Chapters", item.chapters, chaptersOpen, { it.title }, { formatClock((it.start * 1000).toLong()) }) { play(it.start) }
+        if (item.tracks.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).combined({ tracksOpen.value = !tracksOpen.value })) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${tr("HeaderAudioTracks", "Tracks")} (${item.tracks.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Icon(if (tracksOpen.value) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (tracksOpen.value) "Collapse" else "Expand")
+                    }
+                }
+            }
+            if (tracksOpen.value) itemsIndexed(item.tracks, key = { _, t -> t.path }) { i, t ->
                 Row2("${t.index}. ${t.title.ifEmpty { File(t.path).name }}", "${formatClock((t.duration * 1000).toLong())} · ${formatSize(t.size)}", trailing = {
                     Row {
                         IconButton({ scope.launch { graph.downloads.update(scopeId, item.reordered(i, i - 1)) } }, enabled = i > 0) { Icon(Icons.Filled.KeyboardArrowUp, L("Move up")) }
@@ -104,20 +149,18 @@ fun LocalItemScreen(scopeId: String, key: String, nav: Nav) {
                     }
                 }) {}
             }
-            item.ebookPath?.let { path -> item { Row2("Ebook", item.ebookFormat, trailing = { IconButton({ confirm = path }) { Icon(Icons.Filled.Delete, L("Delete file")) } }) {} } }
         }
-        confirm?.let { path ->
-            Confirm(tr("ButtonDelete", "Delete"), if (path.isEmpty()) "Delete the downloaded copy of ${item.title}?" else "Delete this file from the device?", tr("ButtonDelete", "Delete"), { confirm = null }) {
-                scope.launch {
-                    graph.player.stop()
-                    if (path.isEmpty()) { graph.downloads.delete(scopeId, key); nav.back() } else graph.downloads.deleteTrack(scopeId, item, path)
-                }
+        item.ebookPath?.let { path -> item { Row2("Ebook", item.ebookFormat, trailing = { IconButton({ confirm = path }) { Icon(Icons.Filled.Delete, L("Delete file")) } }) {} } }
+    }
+    if (item != null) confirm?.let { path ->
+        Confirm(tr("ButtonDelete", "Delete"), if (path.isEmpty()) "Delete the downloaded copy of ${item.title}?" else "Delete this file from the device?", tr("ButtonDelete", "Delete"), { confirm = null }) {
+            scope.launch {
+                graph.player.stop()
+                if (path.isEmpty()) { graph.downloads.delete(scopeId, key); nav.back() } else graph.downloads.deleteTrack(scopeId, item, path)
             }
         }
     }
 }
-
-private fun LocalItem.job(folder: String?) = "$author · ${formatSize(size)}" + if (folder != null) " · saved in a chosen folder" else " · app storage"
 
 @Composable
 fun SettingsScreen(nav: Nav) {

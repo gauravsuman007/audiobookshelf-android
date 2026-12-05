@@ -42,6 +42,62 @@ private fun Expandable(html: String) {
     TextButton({ open = !open }) { Text(if (open) tr("LabelReadLess", "Read less") else tr("LabelReadMore", "Read more")) }
 }
 
+/** The cover over a blurred copy of itself, as in the official app. */
+@Composable
+internal fun CoverHeader(model: Any?, title: String, onClick: () -> Unit = {}) {
+    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+    Box(Modifier.fillMaxWidth().height(if (short) 170.dp else 250.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), Alignment.Center) {
+        Cover(model, "", Modifier.matchParentSize().blur(24.dp).alpha(0.45f), crop = true)
+        Cover(model, title, Modifier.height(if (short) 150.dp else 220.dp).aspectRatio(coverShape).combined(onClick))
+    }
+}
+
+@Composable
+internal fun Fact(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label.uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Author, series, the other facts and the description. */
+@Composable
+internal fun Details(item: LibraryItem, episode: Episode?, nav: Nav) {
+    val meta = item.media.metadata
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val duration = episode?.duration ?: item.media.duration
+        if (meta.authors.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
+            Text(tr("LabelAuthor", "Author").uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                meta.authors.forEach { a ->
+                    Text(a.name, Modifier.combined({ nav.go("author/${a.id}") }), style = MaterialTheme.typography.bodyMedium, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+                }
+            }
+        }
+        val series = seriesRefs(meta)
+        if (series.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
+            Text(tr("LabelSeries", "Series").uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                series.forEach { s ->
+                    Text(s.name + s.sequence?.let { " #$it" }.orEmpty(), Modifier.combined({ nav.go("series/${s.id}") }),
+                        style = MaterialTheme.typography.bodyMedium, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+                }
+            }
+        }
+        listOfNotNull(
+            meta.narrators.takeIf { it.isNotEmpty() }?.let { tr("LabelNarrators", "Narrators") to it.joinToString() },
+            meta.seriesName?.takeIf { it.isNotEmpty() && seriesRefs(meta).isEmpty() }?.let { tr("LabelSeries", "Series") to it },
+            meta.genres.takeIf { it.isNotEmpty() }?.let { tr("LabelGenres", "Genres") to it.joinToString() },
+            item.media.tags.takeIf { it.isNotEmpty() }?.let { tr("LabelTags", "Tags") to it.joinToString() },
+            meta.publishedYear?.let { tr("LabelPublishYear", "Published") to it },
+            episode?.publishedAt?.let { tr("LabelPubDate", "Published") to formatDate(it) },
+            duration.takeIf { it > 0 }?.let { tr("LabelDuration", "Duration") to formatLength(it) },
+            (episode?.size ?: item.size.takeIf { it > 0 } ?: item.media.size).takeIf { it > 0 }?.let { tr("LabelSize", "Size") to formatSize(it) },
+        ).forEach { (label, value) -> Fact(label, value) }
+        (episode?.description ?: meta.description)?.takeIf { it.isNotBlank() }?.let { Expandable(it) }
+    }
+}
+
 @Composable
 fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
     val context = LocalContext.current
@@ -94,12 +150,7 @@ fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
             }
             item {
                 Column(Modifier.padding(16.dp), Arrangement.spacedBy(6.dp)) {
-                    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
-                    Box(Modifier.fillMaxWidth().height(if (short) 170.dp else 250.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), Alignment.Center) {
-                        // A blurred copy of the cover behind it, as in the official app.
-                        Cover(coverUrl(item.id), "", Modifier.matchParentSize().blur(24.dp).alpha(0.45f), crop = true)
-                        Cover(coverUrl(item.id), title, Modifier.height(if (short) 150.dp else 220.dp).aspectRatio(coverShape).combined({ fullCover = true }))
-                    }
+                    CoverHeader(coverUrl(item.id), title) { fullCover = true }
                     Text(title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     meta.subtitle?.let { Text(it, Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
                     if (episode != null) TextButton({ nav.go("item/${item.id}") }) { Text(item.title) }
@@ -137,41 +188,7 @@ fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
                             }
                         }
                     }
-                    val duration = episode?.duration ?: item.media.duration
-                    if (meta.authors.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
-                        Text(tr("LabelAuthor", "Author").uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Column(Modifier.weight(1f)) {
-                            meta.authors.forEach { a ->
-                                Text(a.name, Modifier.combined({ nav.go("author/${a.id}") }), style = MaterialTheme.typography.bodyMedium, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
-                            }
-                        }
-                    }
-                    val series = seriesRefs(meta)
-                    if (series.isNotEmpty()) Row(Modifier.fillMaxWidth()) {
-                        Text(tr("LabelSeries", "Series").uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Column(Modifier.weight(1f)) {
-                            series.forEach { s ->
-                                Text(s.name + s.sequence?.let { " #$it" }.orEmpty(), Modifier.combined({ nav.go("series/${s.id}") }),
-                                    style = MaterialTheme.typography.bodyMedium, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
-                            }
-                        }
-                    }
-                    listOfNotNull(
-                        meta.narrators.takeIf { it.isNotEmpty() }?.let { tr("LabelNarrators", "Narrators") to it.joinToString() },
-                        meta.seriesName?.takeIf { it.isNotEmpty() && seriesRefs(meta).isEmpty() }?.let { tr("LabelSeries", "Series") to it },
-                        meta.genres.takeIf { it.isNotEmpty() }?.let { tr("LabelGenres", "Genres") to it.joinToString() },
-                        item.media.tags.takeIf { it.isNotEmpty() }?.let { tr("LabelTags", "Tags") to it.joinToString() },
-                        meta.publishedYear?.let { tr("LabelPublishYear", "Published") to it },
-                        episode?.publishedAt?.let { tr("LabelPubDate", "Published") to formatDate(it) },
-                        duration.takeIf { it > 0 }?.let { tr("LabelDuration", "Duration") to formatLength(it) },
-                        (episode?.size ?: item.size.takeIf { it > 0 } ?: item.media.size).takeIf { it > 0 }?.let { tr("LabelSize", "Size") to formatSize(it) },
-                    ).forEach { (label, value) ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(label.uppercase(), Modifier.width(112.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        }
-                    }
-                    (episode?.description ?: meta.description)?.takeIf { it.isNotBlank() }?.let { Expandable(it) }
+                    Details(item, episode, nav)
                 }
             }
             if (item.mediaType == "podcast" && episode == null) episodes(item, nav, progress, onPlay = { play(it) })
@@ -228,7 +245,7 @@ fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
     }
 }
 
-private fun <T> androidx.compose.foundation.lazy.LazyListScope.section(
+internal fun <T> androidx.compose.foundation.lazy.LazyListScope.section(
     key: String, title: String, rows: List<T>, open: MutableState<Boolean>, name: (T) -> String, detail: (T) -> String, onClick: (T) -> Unit,
 ) {
     // Folded away until asked for, as in the original.
