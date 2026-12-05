@@ -1,5 +1,6 @@
 package org.abs.app.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
@@ -38,7 +39,7 @@ fun formatDate(ms: Long): String = java.text.DateFormat.getDateInstance().format
 @Composable
 private fun Expandable(html: String) {
     var open by remember { mutableStateOf(false) }
-    Text(AnnotatedString.fromHtml(html), maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
+    Text(AnnotatedString.fromHtml(html), Modifier.animateContentSize(Motion.page()), maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
     TextButton({ open = !open }) { Text(if (open) tr("LabelReadLess", "Read less") else tr("LabelReadMore", "Read more")) }
 }
 
@@ -257,7 +258,7 @@ internal fun <T> androidx.compose.foundation.lazy.LazyListScope.section(
             }
         }
     }
-    if (open.value) items(rows) { Row2(name(it), detail(it)) { onClick(it) } }
+    if (open.value) items(rows) { Box(Modifier.animateItem()) { Row2(name(it), detail(it)) { onClick(it) } } }
 }
 
 enum class EpisodeFilter { ALL, UNPLAYED, IN_PROGRESS, FINISHED }

@@ -3,6 +3,8 @@ package org.abs.app.ui
 import android.content.pm.ActivityInfo
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.draw.clip
@@ -98,6 +100,10 @@ private fun Root() {
     val needsLogin by graph.needsLogin.collectAsState()
     val now by graph.player.nowPlaying.collectAsState()
     var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // Remembered so that the player can still be drawn while it slides away.
+    val last = remember { mutableStateOf(now) }
+    if (now != null) last.value = now
+    val playing = now ?: last.value
     val snackbar = remember { SnackbarHostState() }
     val note by message.collectAsState()
     LaunchedEffect(note) { note?.let { snackbar.showSnackbar(it); message.value = null } }
@@ -107,19 +113,24 @@ private fun Root() {
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { now?.let { if (!expanded) Box(Modifier.navigationBarsPadding()) { MiniPlayer(it) { expanded = true } } } },
+        bottomBar = {
+            AnimatedVisibility(now != null && !expanded, enter = expandVertically(Motion.sheet()) + fadeIn(Motion.quick()), exit = shrinkVertically(Motion.sheet()) + fadeOut(Motion.quick())) {
+                playing?.let { Box(Modifier.navigationBarsPadding()) { MiniPlayer(it) { expanded = true } } }
+            }
+        },
         contentWindowInsets = WindowInsets(0),
     ) { padding ->
         // Content stays above the system navigation bar whether or not the mini player is showing.
-        NavHost(controller, start, Modifier.padding(padding).consumeWindowInsets(padding).navigationBarsPadding()) {
+        NavHost(controller, start, Modifier.padding(padding).consumeWindowInsets(padding).navigationBarsPadding(),
+            enterTransition = { pushEnter() }, exitTransition = { pushExit() }, popEnterTransition = { popEnter() }, popExitTransition = { popExit() }) {
             fun page(route: String, body: @Composable (androidx.navigation.NavBackStackEntry) -> Unit) =
-                composable(route) { entry -> Box(Modifier.fillMaxSize().statusBarsPadding()) { body(entry) } }
+                composable(route) { entry -> Surface(Modifier.fillMaxSize()) { Box(Modifier.statusBarsPadding()) { body(entry) } } }
             fun androidx.navigation.NavBackStackEntry.arg(name: String) = arguments?.getString(name).orEmpty()
             composable("connect") {
-                ConnectScreen(onConnected = { graph.needsLogin.value = false; library = null; controller.navigate("main") { popUpTo(0) } },
-                    onDownloads = { nav.go("downloads") }, onBack = if (controller.previousBackStackEntry != null) nav::back else null)
+                Surface(Modifier.fillMaxSize()) { ConnectScreen(onConnected = { graph.needsLogin.value = false; library = null; controller.navigate("main") { popUpTo(0) } },
+                    onDownloads = { nav.go("downloads") }, onBack = if (controller.previousBackStackEntry != null) nav::back else null) }
             }
-            composable("main") { Main(nav, library) { library = it } }
+            composable("main") { Surface(Modifier.fillMaxSize()) { Main(nav, library) { library = it } } }
             fun withLibrary(route: String, body: @Composable (Library, androidx.navigation.NavBackStackEntry) -> Unit) = page(route) { e -> library?.let { body(it, e) } ?: Empty("Open a library first") }
             page("item/{id}") { ItemScreen(it.arg("id"), null, nav) }
             page("episode/{id}/{episode}") { ItemScreen(it.arg("id"), it.arg("episode"), nav) }
@@ -166,7 +177,9 @@ private fun Root() {
         }
     }
     if (connections.active?.accessToken != null) WhatsNew()
-    now?.let { if (expanded) FullPlayer(it, nav) { expanded = false } }
+    AnimatedVisibility(now != null && expanded, enter = slideInVertically(Motion.sheet()) { it }, exit = slideOutVertically(Motion.sheet()) { it }) {
+        playing?.let { FullPlayer(it, nav) { expanded = false } }
+    }
     if (now == null) expanded = false
 
     val prompt by cellularPrompt.collectAsState()
@@ -189,6 +202,7 @@ private fun Main(nav: Nav, library: Library?, onLibrary: (Library) -> Unit) {
     val socket by graph.socketConnected.collectAsState()
     val downloading by remember { graph.downloads.all.map { l -> l.count { it.state == DownloadState.RUNNING || it.state == DownloadState.QUEUED } } }.collectAsState(0)
     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("home") }
+    val kept = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var switcher by remember { mutableStateOf(false) }
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -267,7 +281,9 @@ private fun Main(nav: Nav, library: Library?, onLibrary: (Library) -> Unit) {
             if (!wide) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(4.dp).height(40.dp)) {
                 available.forEach { t ->
                     val on = tab == t.route
-                    Box(Modifier.weight(if (on) 1.8f else 1f).fillMaxHeight().clip(CircleShape).background(if (on) MaterialTheme.colorScheme.secondaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+                    val weight by animateFloatAsState(if (on) 1.8f else 1f, Motion.quick(), label = "tab width")
+                    val fill by androidx.compose.animation.animateColorAsState(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (on) 1f else 0f), Motion.quick(), label = "tab fill")
+                    Box(Modifier.weight(weight).fillMaxHeight().clip(CircleShape).background(fill)
                         .selectable(on, role = androidx.compose.ui.semantics.Role.Tab) { tab = t.route }, androidx.compose.ui.Alignment.Center) {
                         if (on) Text(L(t.label), maxLines = 1, style = MaterialTheme.typography.labelLarge)
                         else Icon(t.icon, t.label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -285,11 +301,17 @@ private fun Main(nav: Nav, library: Library?, onLibrary: (Library) -> Unit) {
                     // With no server and no cached libraries, downloads are the useful place to be.
                     if (current == null && libraries is LoadState.Failed) DownloadsScreen(nav)
                     current?.let { l ->
-                        when (tab) {
+                        // Sections slide a short way towards where they sit in the tab bar, keeping their scroll position.
+                        val order = available.map { it.route }
+                        val sign = if (reading == LayoutDirection.Ltr) 1 else -1
+                        AnimatedContent(tab, transitionSpec = {
+                            val way = if (order.indexOf(targetState) > order.indexOf(initialState)) sign else -sign
+                            (slideInHorizontally(Motion.quick()) { way * it / 12 } + fadeIn(Motion.quick())) togetherWith fadeOut(androidx.compose.animation.core.tween(90))
+                        }, label = "section") { shownTab -> kept.SaveableStateProvider(l.id + shownTab) { when (shownTab) {
                             "home" -> HomeScreen(l, nav); "library" -> LibraryScreen(l, nav); "serieslist" -> SeriesListScreen(l, nav)
                             "collections" -> CollectionsScreen(l, nav, false); "playlists" -> CollectionsScreen(l, nav, true)
                             "authors" -> AuthorsScreen(l, nav); "latest" -> LatestScreen(l, nav); "add" -> AddPodcastScreen(l, nav)
-                        }
+                        } } }
                     }
                 }
             }

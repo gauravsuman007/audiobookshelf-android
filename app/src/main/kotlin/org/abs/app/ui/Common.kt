@@ -26,6 +26,7 @@ import coil3.ImageLoader
 import coil3.compose.AsyncImage
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.ImageRequest
+import coil3.request.crossfade
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.jsonObject
@@ -69,13 +70,20 @@ sealed interface LoadState<out T> {
     data class Failed(val message: String) : LoadState<Nothing>
 }
 
+private val recent = android.util.LruCache<List<Any?>, LoadState.Ready<*>>(40)
+
 @Composable
 fun <T> load(vararg keys: Any?, block: suspend () -> Loaded<T>): State<LoadState<T>> {
     val signal by refreshSignal.collectAsState()
-    val state = remember(*keys) { mutableStateOf<LoadState<T>>(LoadState.Busy) }
+    // What this place last showed is drawn at once, so going back does not flash a spinner.
+    val place = listOf(currentCompositeKeyHash, LocalContext.current.graph.session()?.repo?.scope, *keys)
+    val state = remember(*keys) {
+        @Suppress("UNCHECKED_CAST")
+        mutableStateOf(recent[place] as LoadState.Ready<T>? ?: LoadState.Busy as LoadState<T>)
+    }
     LaunchedEffect(*keys, signal) {
         state.value = try {
-            block().let { LoadState.Ready(it.value, it.stale) }
+            block().let { LoadState.Ready(it.value, it.stale).also { ready -> recent.put(place, ready) } }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -129,7 +137,7 @@ fun Cover(model: Any?, label: String, modifier: Modifier = Modifier, crop: Boole
     var loaded by remember(model) { mutableStateOf(false) }
     Box(modifier.clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
         if (!loaded) Text(label, Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 4)
-        val request = remember(model) { ImageRequest.Builder(context).data(model).build() }
+        val request = remember(model) { ImageRequest.Builder(context).data(model).crossfade(Motion.QUICK).build() }
         if (loaded && !crop) AsyncImage(request, null, loader, Modifier.matchParentSize().blur(18.dp), contentScale = ContentScale.Crop, alpha = 0.7f)
         AsyncImage(request, label, loader, Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
             onSuccess = { loaded = true })
