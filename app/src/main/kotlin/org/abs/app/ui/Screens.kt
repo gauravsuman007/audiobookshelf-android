@@ -32,7 +32,9 @@ import java.io.File
 @Composable
 fun DownloadsScreen(nav: Nav) {
     val graph = LocalContext.current.graph
-    val all by remember { graph.downloads.all }.collectAsState(emptyList())
+    val all = downloads()
+    val progress = progressMap()
+    val here = graph.session()?.repo?.scope
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -66,9 +68,26 @@ fun DownloadsScreen(nav: Nav) {
             listOf("book" to "Books", "podcast" to "Podcast episodes").forEach { (type, label) ->
                 val list = done.filter { it.job.item.mediaType == type }
                 if (list.isNotEmpty()) item { Text("$label · ${formatSize(list.sumOf { it.job.item.size })}", Modifier.padding(12.dp), style = MaterialTheme.typography.titleMedium) }
-                items(list) { d ->
-                    val i = d.job.item
-                    Row2(i.title, "${i.author} · ${i.tracks.size} tracks · ${formatSize(i.size)}", i.coverPath?.let(::File) ?: "") { nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }
+                items(list, key = { it.scope + it.key }) { d -> DownloadRow(d, progress[d.key].takeIf { d.scope == here }, nav) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadRow(d: org.abs.app.downloads.DownloadStatus, progress: MediaProgress?, nav: Nav) {
+    val item = d.job.item
+    val zoom = zoomSource()
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.combined({ zoom.tap(); nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ArtCover(item.coverPath?.let(::File), "", Modifier.size(96.dp, 120.dp), zoom.modifier, corner = 8.dp)
+            Column(Modifier.weight(1f).padding(start = 16.dp), Arrangement.spacedBy(4.dp)) {
+                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                Text(item.author, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${item.tracks.size} tracks · ${formatSize(item.size)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                progressText(progress)?.let {
+                    LinearProgressIndicator({ if (progress!!.isFinished) 1f else progress.progress.toFloat() }, Modifier.fillMaxWidth().padding(top = 4.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -78,7 +97,7 @@ fun DownloadsScreen(nav: Nav) {
 @Composable
 fun LocalItemScreen(scopeId: String, key: String, nav: Nav) {
     val graph = LocalContext.current.graph
-    val all by remember { graph.downloads.all }.collectAsState(emptyList())
+    val all = downloads()
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf<String?>(null) }
     val chaptersOpen = remember { mutableStateOf(false) }

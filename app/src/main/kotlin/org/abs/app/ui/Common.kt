@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +122,18 @@ fun rememberImageLoader(): ImageLoader {
 
 val LocalImages = staticCompositionLocalOf<ImageLoader?> { null }
 
+/**
+ * A soft copy of a picture to fill the space around or behind it. It is decoded a few pixels wide
+ * and stretched, which looks blurred on every Android version and costs almost nothing per frame.
+ */
+@Composable
+fun Backdrop(model: Any?, modifier: Modifier = Modifier, alpha: Float = 0.45f) {
+    val loader = LocalImages.current ?: return
+    val context = LocalContext.current
+    val request = remember(model) { ImageRequest.Builder(context).data(model).size(24).memoryCacheKey("soft:$model").crossfade(Motion.QUICK).build() }
+    AsyncImage(request, null, loader, modifier, contentScale = ContentScale.Crop, alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.High)
+}
+
 /** Width divided by height of book covers in the open library. */
 var coverShape by mutableFloatStateOf(1f)
 
@@ -138,11 +149,49 @@ fun Cover(model: Any?, label: String, modifier: Modifier = Modifier, crop: Boole
     Box(modifier.clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
         if (!loaded) Text(label, Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, maxLines = 4)
         val request = remember(model) { ImageRequest.Builder(context).data(model).crossfade(Motion.QUICK).build() }
-        if (loaded && !crop) AsyncImage(request, null, loader, Modifier.matchParentSize().blur(18.dp), contentScale = ContentScale.Crop, alpha = 0.7f)
+        if (loaded && !crop) Backdrop(model, Modifier.matchParentSize(), 0.7f)
         AsyncImage(request, label, loader, Modifier.matchParentSize(), contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
             onSuccess = { loaded = true })
     }
 }
+
+/** Width over height of pictures already seen, so a page coming back is laid out right at once. */
+private val ratios = HashMap<String, Float>()
+
+/**
+ * The artwork in its own shape, as large as [modifier] allows. [art] is applied to the picture
+ * itself, so a zoom starts and ends exactly on it.
+ */
+@Composable
+fun ArtCover(
+    model: Any?, label: String, modifier: Modifier = Modifier, art: Modifier = Modifier, corner: Dp = 12.dp,
+    align: Alignment = Alignment.Center, overlay: @Composable BoxScope.() -> Unit = {},
+) {
+    val loader = LocalImages.current ?: return
+    val context = LocalContext.current
+    val key = model.toString()
+    var ratio by remember(key) { mutableFloatStateOf(ratios[key] ?: coverShape) }
+    var loaded by remember(key) { mutableStateOf(key in ratios) }
+    Box(modifier, align) {
+        Box(Modifier.aspectRatio(ratio).then(art).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
+            if (!loaded) Text(label, Modifier.padding(6.dp), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 4)
+            val request = remember(model) { ImageRequest.Builder(context).data(model).crossfade(Motion.QUICK).build() }
+            AsyncImage(request, label, loader, Modifier.matchParentSize(), contentScale = ContentScale.Fit, onSuccess = {
+                val size = it.painter.intrinsicSize
+                if (size.width > 0 && size.height > 0) { ratio = (size.width / size.height).coerceIn(0.4f, 2f); ratios[key] = ratio }
+                loaded = true
+            })
+            overlay()
+        }
+    }
+}
+
+/** How wide a book is on a shelf or in a grid. */
+@Composable
+fun cardWidth(): Dp = if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) 200.dp else 164.dp
+
+/** The space a grid cell gives its art: tall in a library of book-shaped covers, else square, so no gap is left above. */
+fun cardShape() = if (coverShape < 1f) 0.75f else 1f
 
 /** A thin bar along the bottom of a cover. */
 @Composable
@@ -154,12 +203,12 @@ fun CoverProgress(fraction: Float, modifier: Modifier = Modifier) {
 fun coverUrl(itemId: String): String? = LocalContext.current.graph.session()?.api?.coverUrl(itemId)
 
 @Composable
-fun BookCard(item: LibraryItem, progress: MediaProgress?, downloaded: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
+fun BookCard(item: LibraryItem, progress: MediaProgress?, downloaded: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, natural: Boolean = false, onClick: () -> Unit) {
     val shelf = LocalContext.current.graph.settings.flow.collectAsState().value.bookshelfView
     val zoom = zoomSource()
     Column(modifier.combined({ zoom.tap(); onClick() }, onLongClick).padding(6.dp)) {
-        Box {
-            Cover(coverUrl(item.id), item.title, zoom.modifier.fillMaxWidth().aspectRatio(coverShape))
+        // On a shelf the card is as tall as its cover; in a grid the cells line up.
+        ArtCover(coverUrl(item.id), item.title, if (natural) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().aspectRatio(cardShape()), zoom.modifier, align = Alignment.BottomCenter) {
             Row(Modifier.align(Alignment.TopEnd).padding(2.dp)) {
                 if (item.media.metadata.explicit) Badge("E")
                 if (item.media.metadata.abridged) Badge("A")
@@ -191,7 +240,7 @@ fun Row2(title: String, subtitle: String? = null, cover: Any? = null, trailing: 
     ListItem(
         headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         supportingContent = subtitle?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        leadingContent = cover?.let { { Cover(it, "", (zoom?.modifier ?: Modifier).size(52.dp)) } },
+        leadingContent = cover?.let { { ArtCover(it, "", Modifier.size(64.dp), zoom?.modifier ?: Modifier, corner = 8.dp) } },
         trailingContent = trailing, modifier = Modifier.combined({ zoom?.tap?.invoke(); onClick() }, onLongClick),
     )
 }

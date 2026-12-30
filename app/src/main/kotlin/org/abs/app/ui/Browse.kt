@@ -30,10 +30,28 @@ import org.abs.network.AbsJson
     return remember(repo) { repo.progressFlow() }.collectAsState(emptyMap()).value
 }
 
-@Composable fun downloadedKeys(): Set<String> {
-    val downloads = LocalContext.current.graph.downloads
-    return remember { downloads.all.map { list -> list.filter { it.state == DownloadState.DONE }.map { it.key }.toSet() } }.collectAsState(emptySet()).value
+/** What was last read, so a page coming back has its rows in the first frame and can shrink into them. */
+private var lastDownloads = emptyList<org.abs.app.downloads.DownloadStatus>()
+
+@Composable fun downloads(): List<org.abs.app.downloads.DownloadStatus> {
+    val graph = LocalContext.current.graph
+    val all by remember { graph.downloads.all }.collectAsState(lastDownloads)
+    SideEffect { lastDownloads = all }
+    return all
 }
+
+@Composable fun downloadedKeys(): Set<String> =
+    downloads().let { list -> remember(list) { list.filter { it.state == DownloadState.DONE }.map { it.key }.toSet() } }
+
+/** The pages of a library already fetched, kept while other screens are on top. */
+private class Pages {
+    val items = mutableStateListOf<LibraryItem>()
+    var total by mutableIntStateOf(-1)
+    var page by mutableIntStateOf(0)
+    var signal = refreshSignal.value
+}
+private val pages = android.util.LruCache<List<Any?>, Pages>(6)
+private val searches = android.util.LruCache<String, SearchResults>(4)
 
 fun entityItem(e: kotlinx.serialization.json.JsonElement): LibraryItem? = runCatching { AbsJson.decodeFromJsonElement(LibraryItem.serializer(), e) }.getOrNull()
 
@@ -46,7 +64,7 @@ fun HomeScreen(library: Library, nav: Nav) {
     val progress = progressMap()
     val downloaded = downloadedKeys()
     val settings by graph.settings.flow.collectAsState()
-    val local by remember { graph.downloads.all }.collectAsState(emptyList())
+    val local = downloads()
     val scope = rememberCoroutineScope()
     var removing by remember { mutableStateOf<LibraryItem?>(null) }
     val year = java.time.LocalDate.now().let { if (it.monthValue == 12) it.year else it.year - 1 }
@@ -63,27 +81,21 @@ fun HomeScreen(library: Library, nav: Nav) {
                 }
             }
             val localHere = local.filter { it.state == DownloadState.DONE && it.job.item.libraryId == library.id }
-            if (localHere.isNotEmpty()) item {
-                Text(if (library.mediaType == "podcast") tr("LabelLocalPodcasts", "Local Podcasts") else tr("LabelLocalBooks", "Local Books"),
-                    Modifier.padding(12.dp), style = MaterialTheme.typography.titleMedium)
-                LazyRow { items(localHere) { d ->
-                    val zoom = zoomSource()
-                    Column(Modifier.width(140.dp).combined({ zoom.tap(); nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }).padding(6.dp)) {
-                        Cover(d.job.item.coverPath?.let { java.io.File(it) }, d.job.item.title, zoom.modifier.size(128.dp))
-                        Text(d.job.item.title, maxLines = 1)
-                    }
-                } }
-            }
-            items(shelves.filter { it.entities.isNotEmpty() }, key = { it.id }) { shelf ->
-                Text(shelf.label, Modifier.padding(start = 12.dp, top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-                LazyRow {
+            val filled = shelves.filter { it.entities.isNotEmpty() }
+            // Downloads come straight after what is being listened to.
+            val split = filled.indexOfLast { it.id.startsWith("continue-") && it.id != "continue-series" } + 1
+
+            fun shelfRows(list: List<Shelf>) = items(list, key = { it.id }) { shelf ->
+                ShelfTitle(shelf.label)
+                // Covers keep their own height and stand on a common line.
+                LazyRow(verticalAlignment = Alignment.Bottom) {
                     items(shelf.entities) { entity ->
-                        val width = Modifier.width(140.dp)
+                        val width = Modifier.width(cardWidth())
                         when (shelf.type) {
                             "book", "podcast", "episode" -> entityItem(entity)?.let { item ->
                                 val key = progressKey(item.id, item.recentEpisode?.id)
                                 BookCard(item, progress[key], key in downloaded, width,
-                                    onLongClick = if (shelf.id == "continue-listening" || shelf.id == "continue-reading") ({ removing = item }) else null) {
+                                    onLongClick = if (shelf.id == "continue-listening" || shelf.id == "continue-reading") ({ removing = item }) else null, natural = true) {
                                     nav.go(item.recentEpisode?.let { "episode/${item.id}/${it.id}" } ?: "item/${item.id}")
                                 }
                             }
@@ -95,7 +107,7 @@ fun HomeScreen(library: Library, nav: Nav) {
                                 Column(width.combined({ zoom.tap(); nav.go(if (shelf.type == "series") "series/$id" else "author/$id") }).padding(6.dp)) {
                                     val api = graph.session()?.api
                                     val first = (o["books"] as? kotlinx.serialization.json.JsonArray)?.firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.content
-                                    Cover(if (shelf.type == "series") first?.let { api?.coverUrl(it) } else api?.authorImageUrl(id), name, zoom.modifier.size(128.dp))
+                                    Cover(if (shelf.type == "series") first?.let { api?.coverUrl(it) } else api?.authorImageUrl(id), name, zoom.modifier.fillMaxWidth().aspectRatio(1f))
                                     Text(name, maxLines = 1)
                                 }
                             }
@@ -103,6 +115,12 @@ fun HomeScreen(library: Library, nav: Nav) {
                     }
                 }
             }
+            shelfRows(filled.take(split))
+            if (localHere.isNotEmpty()) item(key = "downloaded") {
+                ShelfTitle(if (library.mediaType == "podcast") tr("LabelLocalPodcasts", "Local Podcasts") else tr("LabelLocalBooks", "Local Books"))
+                LazyRow(verticalAlignment = Alignment.Bottom) { items(localHere, key = { it.key }) { d -> DownloadedCard(d, progress[d.key].takeIf { d.scope == repo.scope }, nav) } }
+            }
+            shelfRows(filled.drop(split))
         }
         if (shelves.all { it.entities.isEmpty() }) Empty(tr("MessageBookshelfEmpty", "Nothing here yet"))
     }
@@ -116,6 +134,34 @@ fun HomeScreen(library: Library, nav: Nav) {
             }
         }
     }
+}
+
+@Composable
+private fun ShelfTitle(text: String) = Text(text, Modifier.padding(start = 16.dp, top = 20.dp, bottom = 6.dp), style = MaterialTheme.typography.titleLarge,
+    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+
+/** A downloaded book on the home shelf, with how far it has been listened to. */
+@Composable
+private fun DownloadedCard(d: org.abs.app.downloads.DownloadStatus, progress: MediaProgress?, nav: Nav) {
+    val zoom = zoomSource()
+    val item = d.job.item
+    Column(Modifier.width(cardWidth()).combined({ zoom.tap(); nav.go("local/${nav.enc(d.scope)}/${nav.enc(d.key)}") }).padding(6.dp)) {
+        ArtCover(item.coverPath?.let { java.io.File(it) }, item.title, Modifier.fillMaxWidth(), zoom.modifier) {
+            if (progress != null && (progress.progress > 0 || progress.isFinished))
+                CoverProgress(if (progress.isFinished) 1f else progress.progress.toFloat(), Modifier.align(Alignment.BottomStart))
+        }
+        Text(item.title, Modifier.padding(top = 6.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+        Text(progressText(progress) ?: item.author, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** "43% · 2 hr left", or nothing for a book not started. */
+fun progressText(p: MediaProgress?): String? = when {
+    p == null || !p.isFinished && p.progress <= 0 -> null
+    p.isFinished -> L("Finished")
+    p.duration > 0 -> "${(p.progress * 100).toInt()}% · ${formatLength(p.duration - p.currentTime)} left"
+    else -> "${(p.progress * 100).toInt()}%"
 }
 
 data class SortOption(val value: String, val key: String, val label: String)
@@ -182,9 +228,11 @@ fun LibraryScreen(library: Library, nav: Nav) {
     var desc by remember(key) { mutableStateOf(prefs.getBoolean("$key:desc", false)) }
     var filter by remember(key) { mutableStateOf(prefs.getString("$key:filter", null)) }
     var collapse by remember(key) { mutableStateOf(prefs.getBoolean("$key:collapse", false)) }
-    val items = remember(key, sort, desc, filter, collapse) { mutableStateListOf<LibraryItem>() }
-    var total by remember(key, sort, desc, filter, collapse) { mutableIntStateOf(-1) }
-    var page by remember(key, sort, desc, filter, collapse) { mutableIntStateOf(0) }
+    val kept = remember(key, sort, desc, filter, collapse) {
+        val id = listOf(key, sort, desc, filter, collapse)
+        pages[id] ?: Pages().also { pages.put(id, it) }
+    }
+    val items = kept.items
     var error by remember(key, sort, desc, filter, collapse) { mutableStateOf<String?>(null) }
     var stale by remember(key) { mutableStateOf(false) }
     var showSort by remember { mutableStateOf(false) }
@@ -205,17 +253,30 @@ fun LibraryScreen(library: Library, nav: Nav) {
 
     // Load the next page as the end of the list comes into view.
     val nearEnd by remember(items) { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= items.size - 18 } }
-    LaunchedEffect(key, sort, desc, filter, collapse, nearEnd, page, signal) {
-        if (!nearEnd || (total >= 0 && items.size >= total)) return@LaunchedEffect
+    LaunchedEffect(kept, signal) {
+        // Something changed since these pages were read: fetch them again and swap them in at once.
+        if (kept.signal == signal || kept.page == 0) { kept.signal = signal; return@LaunchedEffect }
+        runCatching {
+            (0 until kept.page).map { repo.items(library.id, it, sort, desc, filter, collapse).value }
+        }.onSuccess { fresh ->
+            val next = fresh.flatMap { it.results }.distinctBy { it.id }
+            items.clear(); items.addAll(next)
+            kept.total = fresh.last().total
+            kept.signal = signal
+        }
+    }
+    LaunchedEffect(kept, nearEnd, kept.page) {
+        if (!nearEnd || (kept.total >= 0 && items.size >= kept.total)) return@LaunchedEffect
         try {
-            val result = repo.items(library.id, page, sort, desc, filter, collapse)
+            val result = repo.items(library.id, kept.page, sort, desc, filter, collapse)
             items.addAll(result.value.results.filter { new -> items.none { it.id == new.id } })
             stale = result.stale
-            total = if (result.value.results.isEmpty()) items.size else result.value.total
-            page++
+            kept.total = if (result.value.results.isEmpty()) items.size else result.value.total
+            kept.page++
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = e.message }
     }
 
+    val total = kept.total
     Column(Modifier.fillMaxSize()) {
         if (selection.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton({ selection = emptySet() }) { Icon(Icons.Filled.Close, L("Stop selecting")) }
@@ -246,7 +307,7 @@ fun LibraryScreen(library: Library, nav: Nav) {
             }
         }
         Box(Modifier.fillMaxSize()) {
-            LazyVerticalGrid(if (settings.listView) GridCells.Fixed(1) else GridCells.Adaptive(116.dp), state = grid, modifier = Modifier.fillMaxSize()) {
+            LazyVerticalGrid(if (settings.listView) GridCells.Fixed(1) else GridCells.Adaptive(cardWidth() - 14.dp), state = grid, modifier = Modifier.fillMaxSize()) {
                 items(items, key = { it.id }) { item ->
                     val open = { if (selection.isNotEmpty()) select(item.id) else nav.go("item/${item.id}") }
                     if (settings.listView) Row2((if (item.id in selection) "✓ " else "") + item.title, listOfNotNull(item.media.metadata.subtitle?.takeIf { settings.showSubtitles }, item.author, formatClock((item.media.duration * 1000).toLong()).takeIf { item.media.duration > 0 },
@@ -351,7 +412,7 @@ private fun CoverFan(covers: List<String?>, name: String) {
 fun ItemGrid(items: List<LibraryItem>, nav: Nav, header: @Composable () -> Unit = {}) {
     val progress = progressMap()
     val downloaded = downloadedKeys()
-    LazyVerticalGrid(GridCells.Adaptive(116.dp), Modifier.fillMaxSize()) {
+    LazyVerticalGrid(GridCells.Adaptive(cardWidth() - 14.dp), Modifier.fillMaxSize()) {
         item(span = { GridItemSpan(maxLineSpan) }) { header() }
         items(items, key = { it.id }) { BookCard(it, progress[it.id], it.id in downloaded) { nav.go("item/${it.id}") } }
     }
@@ -503,11 +564,11 @@ fun LatestScreen(library: Library, nav: Nav) {
 fun SearchScreen(library: Library, nav: Nav) {
     val repo = LocalContext.current.graph.session()?.repo ?: return
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<SearchResults?>(null) }
+    var results by remember { mutableStateOf(searches["${library.id}:$query"]) }
     LaunchedEffect(query) {
         if (query.length < 2) { results = null; return@LaunchedEffect }
-        kotlinx.coroutines.delay(350)
-        results = runCatching { repo.search(library.id, query) }.getOrDefault(SearchResults())
+        if (results == null || results != searches["${library.id}:$query"]) kotlinx.coroutines.delay(350)
+        results = runCatching { repo.search(library.id, query).also { searches.put("${library.id}:$query", it) } }.getOrDefault(results ?: SearchResults())
     }
     Column {
         BackBar(tr("ButtonSearch", "Search"), nav::back)

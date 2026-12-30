@@ -111,7 +111,9 @@ fun ConnectScreen(onConnected: () -> Unit, onDownloads: () -> Unit, onBack: (() 
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).systemBarsPadding().padding(16.dp), Arrangement.spacedBy(8.dp)) {
+    // The insets are outside the scrolling, so nothing slides under the status bar; on a tablet the form stays narrow.
+    Box(Modifier.fillMaxSize().systemBarsPadding().imePadding(), androidx.compose.ui.Alignment.TopCenter) {
+    Column(Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         if (onBack != null) TextButton(onBack) { Text(tr("ButtonBack", "Back")) }
         Text(L("Audiobookshelf"), style = MaterialTheme.typography.headlineMedium)
         if (!network.connected) Text(tr("MessageNoNetwork", "No network connection"), color = MaterialTheme.colorScheme.error)
@@ -169,6 +171,7 @@ fun ConnectScreen(onConnected: () -> Unit, onDownloads: () -> Unit, onBack: (() 
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         TextButton(onDownloads) { Text(tr("ButtonDownloads", "Downloads")) }
+    }
     }
     deleting?.let { c ->
         Confirm(tr("ButtonRemove", "Remove"), c.name, tr("ButtonRemove", "Remove"), { deleting = null }) { graph.connections.remove(c.id) }

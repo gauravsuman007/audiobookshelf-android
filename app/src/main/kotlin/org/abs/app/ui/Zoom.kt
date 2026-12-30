@@ -43,7 +43,7 @@ private val bounds = BoundsTransform { _: Rect, _: Rect -> spring(dampingRatio =
 @Composable
 fun zoomSource(): ZoomSource {
     val token = rememberSaveable { java.util.UUID.randomUUID().toString() }
-    return ZoomSource(Modifier.zoomBounds(token, 12, ContentScale.Crop)) { Zoom.tap(token) }
+    return ZoomSource(Modifier.zoomBounds(token, 12)) { Zoom.tap(token) }
 }
 
 /** Ties together two things that share [key]; one turns into the other. */

@@ -65,7 +65,7 @@ fun MiniPlayer(now: NowPlaying, onExpand: () -> Unit) {
         Column {
             LinearProgressIndicator({ if (now.durationMs > 0) now.positionMs.toFloat() / now.durationMs else 0f }, Modifier.fillMaxWidth())
             Row(Modifier.clickable(onClick = onExpand).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(java(now.coverModel), "", Modifier.zoomBounds("player-art", 12, androidx.compose.ui.layout.ContentScale.Crop).size(48.dp))
+                ArtCover(java(now.coverModel), "", Modifier.size(52.dp), Modifier.zoomBounds("player-art", 12, androidx.compose.ui.layout.ContentScale.Crop), corner = 8.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                     Text(now.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.error ?: now.author, maxLines = 1, style = MaterialTheme.typography.bodySmall)
@@ -131,7 +131,8 @@ fun FullPlayer(now: NowPlaying, nav: Nav, onCollapse: () -> Unit) {
                 IconButton({ sheet = "settings" }, enabled = !locked) { Icon(Icons.Filled.Tune, L("Player settings")) }
             }
             val art: @Composable (Modifier) -> Unit = { m ->
-                Cover(java(now.coverModel), now.title, m.aspectRatio(1f).padding(12.dp).zoomBounds("player-art", 20, androidx.compose.ui.layout.ContentScale.Crop).shadow(16.dp, RoundedCornerShape(20.dp)), corner = 20.dp)
+                ArtCover(java(now.coverModel), now.title, m.fillMaxWidth().padding(8.dp),
+                    Modifier.zoomBounds("player-art", 20, androidx.compose.ui.layout.ContentScale.Crop).shadow(16.dp, RoundedCornerShape(20.dp)), corner = 20.dp)
             }
             val controls: @Composable ColumnScope.() -> Unit = {
                 Text(now.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,

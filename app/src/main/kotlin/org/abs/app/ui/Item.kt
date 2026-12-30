@@ -1,8 +1,13 @@
 package org.abs.app.ui
 
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.background
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import android.content.Intent
 import android.net.Uri
@@ -43,13 +48,14 @@ private fun Expandable(html: String) {
     TextButton({ open = !open }) { Text(if (open) tr("LabelReadLess", "Read less") else tr("LabelReadMore", "Read more")) }
 }
 
-/** The cover over a blurred copy of itself, as in the official app. */
+/** The cover, large and in its own shape, over a blurred copy of itself. */
 @Composable
 internal fun CoverHeader(model: Any?, title: String, onClick: () -> Unit = {}) {
-    val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
-    Box(Modifier.fillMaxWidth().height(if (short) 170.dp else 250.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)), Alignment.Center) {
-        Cover(model, "", Modifier.matchParentSize().blur(24.dp).alpha(0.45f), crop = true)
-        Cover(model, title, Modifier.height(if (short) 150.dp else 220.dp).aspectRatio(coverShape).combined(onClick))
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val height = (screen * 0.52f).coerceIn(200f, 520f).dp
+    Box(Modifier.fillMaxWidth().height(height).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)), Alignment.Center) {
+        Backdrop(model, Modifier.matchParentSize())
+        ArtCover(model, title, Modifier.fillMaxSize().padding(12.dp), Modifier.shadow(12.dp, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).combined(onClick))
     }
 }
 
@@ -211,7 +217,15 @@ fun ItemScreen(id: String, episodeId: String?, nav: Nav) {
             }
         }
 
-        if (fullCover) Dialog({ fullCover = false }) { Cover(coverUrl(item.id), title, Modifier.fillMaxWidth().aspectRatio(0.8f).combined({ fullCover = false })) }
+        androidx.activity.compose.BackHandler(fullCover) { fullCover = false }
+        // Grows out of the cover near the top of the page and shrinks back into it.
+        val origin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.3f)
+        androidx.compose.animation.AnimatedVisibility(fullCover,
+            enter = fadeIn(Motion.quick()) + scaleIn(Motion.sheet(), 0.6f, origin), exit = fadeOut(Motion.quick()) + scaleOut(Motion.sheet(), 0.6f, origin)) {
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xF2000000)).combined({ fullCover = false })) {
+                ArtCover(coverUrl(item.id), title, Modifier.fillMaxSize().padding(16.dp))
+            }
+        }
 
         if (menu) AlertDialog({ menu = false }, confirmButton = { TextButton({ menu = false }) { Text(tr("ButtonClose", "Close")) } }, text = {
             LazyColumn {
