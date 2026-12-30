@@ -4,6 +4,8 @@ import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -35,28 +37,38 @@ fun ManageItem(id: String, nav: Nav) {
         Remote("/api/items/$id?expanded=1&include=share") { item ->
             val title = item.text("media.metadata.title")
             val podcast = item.text("mediaType") == "podcast"
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                if (!podcast) {
-                    Line("Play next") { graph.player.enqueue(QueueEntry(id, null, title), next = true); message.value = L("Will play next") }
-                    Line("Add to queue") { graph.player.enqueue(QueueEntry(id, null, title)); message.value = L("Added to queue") }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cover(api.coverUrl(id), title, Modifier.size(88.dp))
+                    Column {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        Text(item.text("media.metadata.authorName").ifEmpty { item.text("media.metadata.author") }, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-                if (access.update) Line("Add to collection or playlist") { lists = true }
-                Line("Files") { nav.go("files/$id") }
-                if (access.download) Line("Download as ZIP") { zip.launch("${slugify(title).ifEmpty { "item" }}.zip") }
-                Line("Listening sessions") { nav.go("item-sessions/$id") }
-                if (podcast) Line("Episodes", "Check feed, search, edit and delete") { nav.go("episodes/$id") }
-                if (podcast && access.update) Line("Auto-download schedule") { nav.go("schedule/$id") }
+                Tiles(buildList {
+                    if (!podcast) {
+                        add(Triple(Icons.Filled.SkipNext, "Play next") { graph.player.enqueue(QueueEntry(id, null, title), next = true); message.value = L("Will play next") })
+                        add(Triple(Icons.Filled.AddToQueue, "Add to queue") { graph.player.enqueue(QueueEntry(id, null, title)); message.value = L("Added to queue") })
+                    }
+                    if (access.update) add(Triple(Icons.Filled.PlaylistAdd, "Add to list") { lists = true })
+                    add(Triple(Icons.Filled.FolderOpen, "Files") { nav.go("files/$id") })
+                    if (access.download) add(Triple(Icons.Filled.FolderZip, "Download as ZIP") { zip.launch("${slugify(title).ifEmpty { "item" }}.zip") })
+                    add(Triple(Icons.Filled.History, "Listening sessions") { nav.go("item-sessions/$id") })
+                    if (podcast) add(Triple(Icons.Filled.Podcasts, "Episodes") { nav.go("episodes/$id") })
+                    if (podcast && access.update) add(Triple(Icons.Filled.Schedule, "Auto-download schedule") { nav.go("schedule/$id") })
+                })
                 if (access.update) {
                     Header("Edit")
-                    Line("Details") { nav.go("edit/$id") }
-                    Line("Cover") { nav.go("cover/$id") }
-                    Line("Match") { nav.go("match/$id") }
-                    if (!podcast) Line("Chapters") { nav.go("chapters/$id") }
-                    if (!podcast && access.admin) Line("Tools", "Embed metadata, make M4B") { nav.go("tools/$id") }
-                    Line("Rescan item") { task("Rescan finished") { api.call("POST", "/api/items/$id/scan") } }
-                    item.objects("media.metadata.authors").forEach { a -> Line("Edit author: ${a.text("name")}") { nav.go("author-edit/${a.text("id")}") } }
-                    item.objects("media.metadata.series").forEach { s -> Line("Edit series: ${s.text("name")}") { nav.go("series-edit/${s.text("id")}") } }
+                    Tiles(buildList {
+                        add(Triple(Icons.Filled.Edit, "Details") { nav.go("edit/$id") })
+                        add(Triple(Icons.Filled.Image, "Cover") { nav.go("cover/$id") })
+                        add(Triple(Icons.Filled.ManageSearch, "Match") { nav.go("match/$id") })
+                        if (!podcast) add(Triple(Icons.Filled.Toc, "Chapters") { nav.go("chapters/$id") })
+                        if (!podcast && access.admin) add(Triple(Icons.Filled.Build, "Tools") { nav.go("tools/$id") })
+                        add(Triple(Icons.Filled.Sync, "Rescan item") { task("Rescan finished") { api.call("POST", "/api/items/$id/scan") } })
+                    })
+                    item.objects("media.metadata.authors").forEach { a -> Line("Edit author: ${a.text("name")}", icon = Icons.Filled.Person) { nav.go("author-edit/${a.text("id")}") } }
+                    item.objects("media.metadata.series").forEach { s -> Line("Edit series: ${s.text("name")}", icon = Icons.Filled.CollectionsBookmark) { nav.go("series-edit/${s.text("id")}") } }
                 }
                 if (access.admin) {
                     // A share points at the book itself; podcast episodes are shared from here one at a time.
@@ -273,7 +285,7 @@ fun LibraryStats(library: Library, nav: Nav) = Page("${library.name} statistics"
             Header("Top authors")
             data.objects("authorsWithCount").take(10).forEach { a -> Line(a.text("name"), "${a.long("count")} ${if (a.long("count") == 1L) "book" else "books"}") { nav.go("author/${a.text("id")}") } }
             Header("Top genres")
-            data.objects("genresWithCount").take(10).forEach { Line(it.text("genre"), "${it.long("count")} items") }
+            data.objects("genresWithCount").take(10).forEach { Line(it.text("genre"), "${it.long("count")} ${if (it.long("count") == 1L) "item" else "items"}") }
             Header("Largest")
             data.objects("largestItems").take(10).forEach { Line(it.text("title"), formatSize(it.long("size"))) { nav.go("item/${it.text("id")}") } }
             Header("Longest")
@@ -295,7 +307,7 @@ fun Narrators(library: Library, nav: Nav) {
                 if (narrators.isEmpty()) Note("No narrators")
                 narrators.forEach { n ->
                     val name = n.text("name")
-                    Line(name, "${n.long("numBooks")} books", if (!access.update) emptyList() else listOf(
+                    Line(name, "${n.long("numBooks")} ${if (n.long("numBooks") == 1L) "book" else "books"}", if (!access.update) emptyList() else listOf(
                         "Rename" to { renaming = n },
                         "Remove from all books" to { task("Removed") { api.call("DELETE", "/api/libraries/${library.id}/narrators/${api.query(n.text("id"))}") }; Unit },
                     )) { nav.go("filtered/${nav.enc(encodeFilter("narrators", name))}/${nav.enc(name)}") }

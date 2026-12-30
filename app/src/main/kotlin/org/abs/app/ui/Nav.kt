@@ -13,6 +13,8 @@ import org.abs.model.*
 class Nav(private val controller: NavHostController, private val context: android.content.Context) {
     fun go(route: String) { controller.navigate(route) { launchSingleTop = true } }
     fun tab(route: String) { controller.navigate(route) { popUpTo(controller.graph.startDestinationId); launchSingleTop = true } }
+    /** Replaces the current page, for tabs that are each a route. */
+    fun swap(route: String) { controller.popBackStack(); controller.navigate(route) }
     fun back() { controller.popBackStack() }
     fun enc(s: String): String = Uri.encode(s)
 

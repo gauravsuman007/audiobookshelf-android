@@ -3,6 +3,8 @@ package org.abs.app.ui.web
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -18,10 +20,17 @@ val ADMIN_PAGES = listOf(
     "auth" to "Authentication", "metadata" to "Tags, genres & providers", "stats" to "Server statistics", "tasks" to "Tasks",
 )
 
+private val ADMIN_ICONS = mapOf(
+    "settings" to Icons.Filled.Settings, "libraries" to Icons.Filled.LibraryBooks, "users" to Icons.Filled.People, "sessions" to Icons.Filled.History,
+    "backups" to Icons.Filled.Backup, "log" to Icons.Filled.Terminal, "notifications" to Icons.Filled.Notifications, "email" to Icons.Filled.Email,
+    "feeds" to Icons.Filled.RssFeed, "apikeys" to Icons.Filled.Key, "auth" to Icons.Filled.Lock, "metadata" to Icons.Filled.Sell,
+    "stats" to Icons.Filled.BarChart, "tasks" to Icons.Filled.Checklist,
+)
+
 @Composable
 fun AdminHome(nav: Nav) = Page("Server administration", nav) {
     if (!access().admin) Note("Only an administrator can use these screens.")
-    else ADMIN_PAGES.forEach { (key, title) -> Line(title) { nav.go("admin/$key") } }
+    else Tiles(ADMIN_PAGES.map { (key, title) -> Triple(ADMIN_ICONS.getValue(key), title) { nav.go("admin/$key") } })
 }
 
 @Composable
@@ -294,7 +303,7 @@ fun UserEdit(id: String, nav: Nav) {
 @Composable
 fun SessionLine(s: JsonObject, menu: List<Pair<String, () -> Unit>> = emptyList(), onClick: (() -> Unit)? = null) =
     Line(s.text("displayTitle"), listOf(s.text("user.username"), "${formatClock(s.long("timeListening") * 1000)} listened", formatDate(s.long("updatedAt")), s.text("deviceInfo.deviceName").ifEmpty { s.text("deviceInfo.clientName") })
-        .filter { it.isNotEmpty() }.joinToString(" · "), menu, onClick)
+        .filter { it.isNotEmpty() }.joinToString(" · "), menu, onClick = onClick)
 
 @Composable
 private fun SessionsPage() {
@@ -315,7 +324,7 @@ private fun SessionsPage() {
         Column {
             data.objects("sessions").forEach { s ->
                 val id = s.text("id")
-                Row {
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(id in selected, { selected = if (it) selected + id else selected - id })
                     SessionLine(s) { detail = s }
                 }

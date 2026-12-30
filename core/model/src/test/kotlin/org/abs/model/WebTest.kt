@@ -106,4 +106,20 @@ class WebTest {
         assertEquals(UploadGuess("Title", null, null), guessFromPath("Title"))
         assertEquals("a-book-2", slugify("A Book: 2!"))
     }
+
+    @Test fun suggestionsPreferPrefixesAndSkipChosen() {
+        val all = listOf("The Lantern Chronicles", "Test Saga", "Harbor Tales", "test saga")
+        assertEquals(listOf("Test Saga", "The Lantern Chronicles"), suggest(all, "t").take(2))
+        assertEquals(listOf("Harbor Tales"), suggest(all, "tal"))
+        assertEquals(listOf("The Lantern Chronicles"), suggest(all, "the", listOf("Test Saga")))
+        assertEquals(emptyList<String>(), suggest(all, "Harbor Tales"))
+    }
+
+    @Test fun reloadKeepsUnsavedEdits() {
+        fun json(text: String) = kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
+        val old = json("""{"metadata":{"title":"A","publisher":"P"},"tags":[]}""")
+        val typed = json("""{"metadata":{"title":"Mine","publisher":"P"},"tags":[]}""")
+        val fresh = json("""{"metadata":{"title":"A","publisher":"Q"},"tags":["x"]}""")
+        assertEquals(json("""{"metadata":{"title":"Mine","publisher":"Q"},"tags":["x"]}"""), overlay(fresh, changes(old, typed)))
+    }
 }

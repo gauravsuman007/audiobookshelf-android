@@ -28,17 +28,20 @@ fun uploadPart(context: Context, uri: Uri, field: String, fallback: String = "fi
 }
 
 private fun detailFields(podcast: Boolean) = if (podcast) listOf(
-    Field("metadata.title", "Title"), Field("metadata.author", "Author"), Field("metadata.description", "Description", Kind.LONG),
-    Field("metadata.genres", "Genres (comma separated)", Kind.LIST), Field("tags", "Tags (comma separated)", Kind.LIST),
-    Field("metadata.feedUrl", "Feed URL"), Field("metadata.itunesId", "iTunes ID"), Field("metadata.releaseDate", "Release date"),
-    Field("metadata.language", "Language"), Field("metadata.type", "Type", Kind.CHOICE, listOf("episodic" to "Episodic", "serial" to "Serial")),
+    Field("metadata.title", "Title", wide = true), Field("metadata.author", "Author", source = "authors"), Field("metadata.language", "Language", source = "languages"),
+    Field("metadata.genres", "Genres", Kind.LIST, source = "genres"), Field("tags", "Tags", Kind.LIST, source = "tags"),
+    Field("metadata.description", "Description", Kind.LONG),
+    Field("metadata.feedUrl", "Feed URL", wide = true), Field("metadata.itunesId", "iTunes ID"), Field("metadata.releaseDate", "Release date"),
+    Field("metadata.type", "Type", Kind.CHOICE, listOf("episodic" to "Episodic", "serial" to "Serial")),
     Field("metadata.explicit", "Explicit", Kind.BOOL), Field("autoDownloadEpisodes", "Auto-download new episodes", Kind.BOOL),
 ) else listOf(
-    Field("metadata.title", "Title"), Field("metadata.subtitle", "Subtitle"), Field("metadata.authors", "Authors (comma separated)", Kind.NAMES),
-    Field("metadata.narrators", "Narrators (comma separated)", Kind.LIST), Field("metadata.series", "Series, as Name #1", Kind.SERIES),
-    Field("metadata.genres", "Genres (comma separated)", Kind.LIST), Field("tags", "Tags (comma separated)", Kind.LIST),
-    Field("metadata.publishedYear", "Publish year"), Field("metadata.publisher", "Publisher"), Field("metadata.description", "Description", Kind.LONG),
-    Field("metadata.isbn", "ISBN"), Field("metadata.asin", "ASIN"), Field("metadata.language", "Language"),
+    Field("metadata.title", "Title", wide = true), Field("metadata.subtitle", "Subtitle", wide = true),
+    Field("metadata.authors", "Authors", Kind.NAMES, source = "authors"), Field("metadata.narrators", "Narrators", Kind.LIST, source = "narrators"),
+    Field("metadata.series", "Series", Kind.SERIES),
+    Field("metadata.genres", "Genres", Kind.LIST, source = "genres"), Field("tags", "Tags", Kind.LIST, source = "tags"),
+    Field("metadata.publisher", "Publisher", source = "publishers"), Field("metadata.publishedYear", "Publish year"),
+    Field("metadata.language", "Language", source = "languages"), Field("metadata.isbn", "ISBN"), Field("metadata.asin", "ASIN"),
+    Field("metadata.description", "Description", Kind.LONG),
     Field("metadata.explicit", "Explicit", Kind.BOOL), Field("metadata.abridged", "Abridged", Kind.BOOL),
 )
 
@@ -53,18 +56,44 @@ private fun providerChoice(key: String, value: String, onPick: (String) -> Unit)
     Choice("Provider", value, options, onPick)
 }
 
+/** A page about one item, with tabs to move between the ways of editing it. */
 @Composable
-private fun ItemPage(id: String, title: String, nav: Nav, body: @Composable ColumnScope.(JsonElement) -> Unit) =
-    Page(title, nav) { Remote("/api/items/$id?expanded=1") { body(it) } }
+private fun ItemPage(id: String, title: String, nav: Nav, tab: String? = null, body: @Composable ColumnScope.(JsonElement) -> Unit) {
+    val access = access()
+    var podcast by remember { mutableStateOf<Boolean?>(null) }
+    Page(title, nav, top = {
+        val kind = podcast
+        if (tab != null && access.update && kind != null) EditTabs(id, tab, kind, nav)
+    }) {
+        Remote("/api/items/$id?expanded=1") { item ->
+            LaunchedEffect(item) { podcast = isPodcast(item) }
+            Suggestions(item.text("libraryId")) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { body(item) } }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditTabs(id: String, current: String, podcast: Boolean, nav: Nav) {
+    val tabs = listOfNotNull("edit" to "Details", "cover" to "Cover", "match" to "Match", if (podcast) null else "chapters" to "Chapters", "files" to "Files")
+    val page = LocalPage.current
+    var next by remember { mutableStateOf<String?>(null) }
+    val selected = tabs.indexOfFirst { it.first == current }.coerceAtLeast(0)
+    PrimaryScrollableTabRow(selected, edgePadding = 8.dp) {
+        tabs.forEachIndexed { i, (route, label) ->
+            Tab(i == selected, { if (route != current) { if (page?.dirty == true) next = route else nav.swap("$route/$id") } }, text = { Text(L(label)) })
+        }
+    }
+    next?.let { route -> Confirm("Discard changes?", "Your edits have not been saved.", "Discard", { next = null }) { nav.swap("$route/$id") } }
+}
 
 @Composable
 fun EditDetails(id: String, nav: Nav) {
     val api = api() ?: return
-    ItemPage(id, "Edit details", nav) { item ->
+    ItemPage(id, "Edit details", nav, "edit") { item ->
         val media = item.at("media") as JsonObject
         val initial = obj("metadata" to media["metadata"], "tags" to media["tags"], "autoDownloadEpisodes" to media["autoDownloadEpisodes"])
-        SaveForm(initial, detailFields(isPodcast(item))) { changed, _ -> api.call("PATCH", "/api/items/$id/media", changed) }
-        OutlinedButton({ nav.back() }, Modifier.fillMaxWidth()) { Text(L("Close")) }
+        SaveForm(initial, detailFields(isPodcast(item)), pinned = true) { changed, _ -> api.call("PATCH", "/api/items/$id/media", changed) }
     }
 }
 
@@ -79,9 +108,9 @@ fun EditCover(id: String, nav: Nav) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) task("Cover updated") { api.upload("/api/items/$id/cover", emptyMap(), listOf(uploadPart(context, uri, "cover", "cover.jpg"))) }
     }
-    ItemPage(id, "Cover", nav) { item ->
+    ItemPage(id, "Cover", nav, "cover") { item ->
         val revision by refreshSignal.collectAsState()
-        Cover(api.coverUrl(id) + "&ts=$revision", item.text("media.metadata.title"), Modifier.size(200.dp))
+        Cover(api.coverUrl(id) + "&ts=$revision", item.text("media.metadata.title"), Modifier.size(220.dp).align(androidx.compose.ui.Alignment.CenterHorizontally))
         Buttons {
             Button({ picker.launch("image/*") }) { Text(L("Upload from device")) }
             Danger("Remove cover") { task("Cover removed") { api.call("DELETE", "/api/items/$id/cover") } }
@@ -97,12 +126,17 @@ fun EditCover(id: String, nav: Nav) {
                 results = api.call("GET", "/api/search/covers?$q").strings("results")
             }
         }) { Text(L("Search")) }
-        results.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                row.forEach { cover ->
-                    Cover(cover, "Result", Modifier.weight(1f).aspectRatio(1f).combined({ task("Cover updated") { api.call("POST", "/api/items/$id/cover", obj("url" to cover)) } }))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = (maxWidth / 160.dp).toInt().coerceIn(2, 4)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                results.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                        row.forEach { cover ->
+                            Cover(cover, "Result", Modifier.weight(1f).aspectRatio(1f).combined({ task("Cover updated") { api.call("POST", "/api/items/$id/cover", obj("url" to cover)) } }))
+                        }
+                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -130,18 +164,32 @@ fun matchPayload(result: JsonObject, chosen: Set<String>): JsonObject {
     return obj("metadata" to JsonObject(metadata))
 }
 
+/** How one field of a provider result reads to a person. */
+private fun matchPreview(result: JsonObject, key: String): String = when (key) {
+    "series" -> seriesToText(matchPayload(result, setOf(key)).objects("metadata.series"))
+    "genres" -> matchPayload(result, setOf(key)).strings("metadata.genres").joinToString(", ")
+    "description" -> android.text.Html.fromHtml(result.text(key), android.text.Html.FROM_HTML_MODE_COMPACT).toString().trim()
+    else -> result.text(key)
+}
+
 @Composable
 fun MatchScreen(id: String, nav: Nav) {
     val api = api() ?: return
     val task = rememberTask()
-    var provider by remember { mutableStateOf("google") }
+    var provider by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<JsonObject>?>(null) }
     var picked by remember { mutableStateOf<JsonObject?>(null) }
     var chosen by remember { mutableStateOf(emptySet<String>()) }
-    ItemPage(id, "Match", nav) { item ->
+    ItemPage(id, "Match", nav, "match") { item ->
         var title by remember { mutableStateOf(item.text("media.metadata.title")) }
         var author by remember { mutableStateOf(item.text("media.metadata.authorName")) }
         val selected = picked
+        LaunchedEffect(item.text("libraryId")) {
+            if (provider.isNotEmpty()) return@LaunchedEffect
+            // As the web client does: start with the provider the library is set to.
+            val own = if (isPodcast(item)) "" else runCatching { api.call("GET", "/api/libraries/${item.text("libraryId")}").text("provider") }.getOrDefault("")
+            provider = own.ifEmpty { if (isPodcast(item)) "itunes" else "google" }
+        }
         if (selected == null) {
             providerChoice(if (isPodcast(item)) "podcasts" else "books", provider) { provider = it }
             Input("Title or ASIN", title, { title = it })
@@ -155,7 +203,9 @@ fun MatchScreen(id: String, nav: Nav) {
                 }) { Text(L("Search")) }
                 OutlinedButton({ task("Quick match finished") { api.call("POST", "/api/items/$id/match", obj("provider" to provider, "title" to title, "author" to author)) } }) { Text(L("Quick match")) }
             }
-            if (results?.isEmpty() == true) Note("No results")
+            if (results?.isEmpty() == true) Note(
+                // The server reports a refused search as an empty one.
+                if (provider == "google") "No results. Google Books often refuses servers; try another provider." else "No results")
             results?.forEach { r ->
                 Line(r.text("title"), listOf(r.text("author").ifEmpty { r.text("artistName") }, r.text("publishedYear")).filter { it.isNotEmpty() }.joinToString(" · ")) {
                     picked = r; chosen = MATCH_FIELDS.map { it.first }.filter { r.at(it) != null }.toSet()
@@ -164,9 +214,9 @@ fun MatchScreen(id: String, nav: Nav) {
         } else {
             Note("Choose the fields to apply")
             MATCH_FIELDS.filter { selected.at(it.first) != null }.forEach { (key, label) ->
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Checkbox(key in chosen, { chosen = if (it) chosen + key else chosen - key })
-                    Line(label, selected.text(key).ifEmpty { matchPayload(selected, setOf(key)).at("metadata")?.toString().orEmpty() })
+                    Line(label, matchPreview(selected, key))
                 }
             }
             Buttons {
@@ -187,7 +237,7 @@ fun MatchScreen(id: String, nav: Nav) {
 fun ChapterEditor(id: String, nav: Nav) {
     val api = api() ?: return
     val context = LocalContext.current
-    ItemPage(id, "Chapters", nav) { item ->
+    ItemPage(id, "Chapters", nav, "chapters") { item ->
         val task = rememberTask()
         val duration = item.double("media.duration")
         var list by remember(item.at("media.chapters")) {
@@ -284,7 +334,7 @@ fun FilesScreen(id: String, nav: Nav) {
         val path = saving
         if (uri != null && path != null) task("File saved") { context.contentResolver.openOutputStream(uri)!!.use { api.download(path, it) } }
     }
-    ItemPage(id, "Files", nav) { item ->
+    ItemPage(id, "Files", nav, "files") { item ->
         item.objects("libraryFiles").forEach { file ->
             val ino = file.text("ino")
             val name = file.text("metadata.relPath")
@@ -369,7 +419,7 @@ fun EpisodesScreen(id: String, nav: Nav) {
     ItemPage(id, "Episodes", nav) { item ->
         val current = editing
         if (current != null) {
-            SaveForm(current, listOf(Field("title", "Title"), Field("subtitle", "Subtitle"), Field("season", "Season"), Field("episode", "Episode"),
+            SaveForm(current, pinned = true, fields = listOf(Field("title", "Title", wide = true), Field("subtitle", "Subtitle"), Field("season", "Season"), Field("episode", "Episode"),
                 Field("episodeType", "Type", Kind.CHOICE, listOf("full" to "Full", "trailer" to "Trailer", "bonus" to "Bonus")),
                 Field("pubDate", "Published"), Field("description", "Show notes (HTML)", Kind.LONG))) { changed, _ ->
                 api.call("PATCH", "/api/podcasts/$id/episode/${current.text("id")}", changed); editing = null
@@ -391,7 +441,7 @@ fun EpisodesScreen(id: String, nav: Nav) {
         Header("On the server")
         item.objects("media.episodes").sortedByDescending { it.long("publishedAt") }.forEach { e ->
             val eid = e.text("id")
-            Row {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 if (access.delete) Checkbox(eid in selected, { selected = if (it) selected + eid else selected - eid })
                 Line(e.text("title"), e.text("pubDate"), if (access.update) listOf("Edit" to { editing = e }) else emptyList()) { nav.go("episode/$id/$eid") }
             }
@@ -442,7 +492,7 @@ fun EditSeries(id: String, nav: Nav) {
     Page("Edit series", nav) {
         Remote("/api/series/$id") { series ->
             val initial = JsonObject((series as JsonObject).filterKeys { it in setOf("name", "description") })
-            SaveForm(initial, listOf(Field("name", "Name"), Field("description", "Description", Kind.LONG))) { changed, _ -> api.call("PATCH", "/api/series/$id", changed) }
+            SaveForm(initial, listOf(Field("name", "Name", wide = true), Field("description", "Description", Kind.LONG)), pinned = true) { changed, _ -> api.call("PATCH", "/api/series/$id", changed) }
         }
     }
 }
@@ -453,17 +503,26 @@ fun BatchEdit(ids: List<String>, nav: Nav) {
     val access = access()
     val task = rememberTask()
     var value by remember { mutableStateOf(JsonObject(emptyMap())) }
-    var provider by remember { mutableStateOf("google") }
+    var provider by remember { mutableStateOf("") }
+    LaunchedEffect(ids) {
+        val own = runCatching { api.call("GET", "/api/libraries/${api.call("GET", "/api/items/${ids.first()}").text("libraryId")}").text("provider") }.getOrDefault("")
+        if (provider.isEmpty()) provider = own.ifEmpty { "google" }
+    }
     var hard by remember { mutableStateOf(false) }
     val chosen = obj("libraryItemIds" to ids)
     Page("${ids.size} selected", nav) {
         if (access.update) {
             Note("Only filled fields are applied, to every selected item.")
-            Form(value, { value = it }, listOf(Field("metadata.authors", "Authors", Kind.NAMES), Field("metadata.narrators", "Narrators", Kind.LIST),
-                Field("metadata.series", "Series, as Name #1", Kind.SERIES), Field("metadata.genres", "Genres", Kind.LIST), Field("tags", "Tags", Kind.LIST),
-                Field("metadata.publisher", "Publisher"), Field("metadata.publishedYear", "Publish year"), Field("metadata.language", "Language")))
+            Remote("/api/items/${ids.first()}") { first ->
+                Suggestions(first.text("libraryId")) {
+                    Form(value, { value = it }, detailFields(false).filter { it.path.substringAfter('.') in setOf("authors", "narrators", "series", "genres", "tags", "publisher", "publishedYear", "language") })
+                }
+            }
             Button({
-                task("Updated ${ids.size} items") { api.call("POST", "/api/items/batch/update", JsonArray(ids.map { obj("id" to it, "mediaPayload" to value) })) }
+                task("Updated ${ids.size} items") { // Emptied fields are left alone rather than cleared on every item.
+                    val filled = fun(o: JsonObject) = JsonObject(o.filterValues { it !is JsonNull && !(it is JsonArray && it.isEmpty()) })
+                    val body = JsonObject(filled(value).mapValues { if (it.value is JsonObject) filled(it.value as JsonObject) else it.value })
+                    api.call("POST", "/api/items/batch/update", JsonArray(ids.map { obj("id" to it, "mediaPayload" to body) })); rememberSaved(body) }
             }, enabled = value.isNotEmpty()) { Text(L("Apply to all")) }
             Header("Maintenance")
             providerChoice("books", provider) { provider = it }
@@ -494,6 +553,7 @@ fun UploadScreen(library: Library, nav: Nav) {
     var queue by remember { mutableStateOf(listOf<Pending>()) }
     var status by remember { mutableStateOf(mapOf<Pending, String>()) }
     var busy by remember { mutableStateOf(false) }
+    var metadataProvider by remember { mutableStateOf("google") }
 
     fun add(path: String, parts: List<UploadPart>) {
         if (parts.isEmpty()) { message.value = L("No files found"); return }
@@ -513,6 +573,7 @@ fun UploadScreen(library: Library, nav: Nav) {
     Page("Upload to ${library.name}", nav) {
         Remote("/api/libraries/${library.id}") { data ->
             val folders = data.objects("folders").map { it.text("id") to it.text("fullPath") }
+            LaunchedEffect(data) { metadataProvider = data.text("provider").ifEmpty { "google" } }
             LaunchedEffect(folders) { if (folder.isEmpty()) folder = folders.firstOrNull()?.first.orEmpty() }
             Choice("Server folder", folder, folders) { folder = it }
         }
@@ -520,18 +581,18 @@ fun UploadScreen(library: Library, nav: Nav) {
             Button({ files.launch(arrayOf("*/*")) }) { Text(L("Add files")) }
             OutlinedButton({ tree.launch(null) }) { Text(L("Add a folder")) }
         }
-        queue.forEachIndexed { index, item ->
+        Suggestions(library.id) { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { queue.forEachIndexed { index, item ->
             fun change(next: Pending) { queue = queue.mapIndexed { i, p -> if (i == index) next else p } }
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(8.dp)) {
                     Input("Title", item.title, { change(item.copy(title = it)) })
-                    Input("Author", item.author, { change(item.copy(author = it)) })
-                    Input("Series", item.series, { change(item.copy(series = it)) })
+                    SuggestInput("Author", item.author, "authors") { change(item.copy(author = it)) }
+                    SuggestInput("Series", item.series, "series") { change(item.copy(series = it)) }
                     Note("${item.parts.size} files" + status[item]?.let { " · $it" }.orEmpty())
                     Buttons {
                         TextButton({
                             task {
-                                val m = api.call("GET", "/api/search/books?title=${api.query(item.title)}&author=${api.query(item.author)}&provider=google").objects().firstOrNull()
+                                val m = api.call("GET", "/api/search/books?title=${api.query(item.title)}&author=${api.query(item.author)}&provider=${api.query(metadataProvider)}").objects().firstOrNull()
                                     ?: error("No match found")
                                 change(item.copy(title = m.text("title"), author = m.text("author")))
                             }
@@ -540,7 +601,7 @@ fun UploadScreen(library: Library, nav: Nav) {
                     }
                 }
             }
-        }
+        } } }
         Button({
             busy = true
             task {

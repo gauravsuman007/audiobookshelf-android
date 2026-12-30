@@ -47,6 +47,21 @@ fun changes(before: JsonObject, after: JsonObject): JsonObject = JsonObject(buil
     }
 })
 
+/** [edits] (as made by [changes]) laid over a freshly loaded object, so a reload keeps what was typed. */
+fun overlay(base: JsonObject, edits: JsonObject): JsonObject = JsonObject(base + edits.mapValues { (key, new) ->
+    val old = base[key]
+    if (old is JsonObject && new is JsonObject) overlay(old, new) else new
+})
+
+/** Existing values to offer while typing: those starting with [typed] first, then those containing it. */
+fun suggest(all: Collection<String>, typed: String, chosen: Collection<String> = emptyList(), limit: Int = 6): List<String> {
+    val query = typed.trim()
+    val taken = chosen.map { it.trim().lowercase() }.toSet()
+    val (starts, rest) = all.filter { it.isNotBlank() && it.lowercase() !in taken && !it.equals(query, ignoreCase = true) && it.contains(query, ignoreCase = true) }
+        .distinctBy { it.lowercase() }.sortedBy { it.lowercase() }.partition { it.startsWith(query, ignoreCase = true) }
+    return (starts + rest).take(limit)
+}
+
 fun splitList(text: String): List<String> = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
 /** "Name #2, Other" and back, for the series input. */
